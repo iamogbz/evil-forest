@@ -362,9 +362,11 @@ if (typeof document !== 'undefined') {
     ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
   }
   function drawGrass(x, y, size, gx, gy) {
-    const alt = (gx + gy) % 2 === 0;
-    ctx.fillStyle = alt ? '#2e5d33' : '#2a5630';
+    ctx.fillStyle = '#2c5a38';
     ctx.fillRect(x, y, size, size);
+    const u0 = size / 64;
+    ellipse(x + (16 + hash2(gx, gy) * 32) * u0, y + (16 + hash2(gy, gx) * 32) * u0,
+      22 * u0, 13 * u0, 'rgba(70,140,80,0.20)');
     const u = size / 64;
     for (let i = 0; i < 7; i++) {
       const hx = hash2(gx * 7 + i, gy * 13), hy = hash2(gx * 3, gy * 7 + i);
@@ -383,9 +385,11 @@ if (typeof document !== 'undefined') {
     }
   }
   function drawPath(x, y, size, gx, gy) {
-    drawGrass(x, y, size, gx, gy);
     const u = size / 64;
-    const stones = [[32, 20, 17, 11], [18, 42, 13, 9], [45, 44, 14, 10]];
+    ctx.fillStyle = '#d9b878';
+    ctx.fillRect(x, y, size, size);
+    ellipse(x + 32 * u, y + 32 * u, 30 * u, 24 * u, '#e6c98c');
+    const stones = [[32, 22, 11, 7], [20, 44, 9, 6], [46, 42, 10, 6]];
     for (const [sx, sy, rx, ry] of stones) {
       const jx = (hash2(gx + sx, gy) - 0.5) * 5, jy = (hash2(gy + sy, gx) - 0.5) * 4;
       ellipse(x + (sx + jx) * u, y + (sy + jy + 2) * u, rx * u, ry * u, 'rgba(0,0,0,0.18)');
@@ -504,7 +508,7 @@ if (typeof document !== 'undefined') {
     ctx.fill();
     // satchel
     ctx.fillStyle = '#8a5a33';
-    ctx.beginPath(); ctx.roundRect(x + 40 * u, y + 40 * u + bob, 10 * u, 9 * u, 3 * u); ctx.fill();
+    ctx.fillRect(x + 40 * u, y + 40 * u + bob, 10 * u, 9 * u);
     ctx.fillStyle = '#ffd166';
     ctx.beginPath(); ctx.arc(x + 45 * u, y + 44 * u + bob, 1.8 * u, 0, Math.PI * 2); ctx.fill();
     // hood + face
@@ -543,7 +547,7 @@ if (typeof document !== 'undefined') {
     ctx.fillStyle = glow;
     ctx.beginPath(); ctx.arc(lx, ly, 17 * u, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#5b4636';
-    ctx.beginPath(); ctx.roundRect(lx - 3.4 * u, ly - 5 * u, 6.8 * u, 9 * u, 2 * u); ctx.fill();
+    ctx.fillRect(lx - 3.4 * u, ly - 5 * u, 6.8 * u, 9 * u);
     ellipse(lx, ly, 2.2 * u, 3 * u, '#ffe29a');
     ctx.restore();
   }
@@ -637,8 +641,10 @@ if (typeof document !== 'undefined') {
     ctx.fill();
 
     for (const o of obstacles) {
+      drawGrass(o.x * TILE, o.y * TILE, TILE, o.x, o.y);
       if (o.opacity > 0) drawSprite(o.kind, 0, o.x * TILE, o.y * TILE, TILE, o.opacity);
     }
+    for (const s of spirits) drawGrass(s.x * TILE, s.y * TILE, TILE, s.x, s.y);
     for (const s of spirits) {
       if (s.opacity <= 0 && screen !== 'revealed') continue;
       // True form only once you reach the exit; disguised otherwise.
@@ -647,8 +653,8 @@ if (typeof document !== 'undefined') {
         screen === 'revealed' ? 1 : s.opacity);
     }
     drawExitPortal(exitTile.x * TILE, exitTile.y * TILE, TILE);
-    drawSprite('player', 0,
-      player.rx * TILE, player.ry * TILE, TILE);
+    drawPlayer(player.rx * TILE - TILE * 0.09,
+      player.ry * TILE - TILE * 0.16, TILE * 1.18);
     // fireflies
     for (let i = 0; i < 14; i++) {
       const fx = (hash2(i, 3) * VIEW + Math.sin(frameNow / 1600 + i * 2.1) * 22 + VIEW) % VIEW;
