@@ -11,7 +11,7 @@ html, body {
 #wrap {
   min-height: 100%;
   display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
+  align-items: center; justify-content: safe center;
   gap: 10px; padding: 12px;
 }
 #game {
@@ -102,9 +102,9 @@ html, body {
 .panel {
   position: absolute; inset: 0; height: 100%;
   display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
+  align-items: center; justify-content: safe center;
   gap: 9px; padding: 16px; overflow-y: auto; text-align: center;
-  background: rgba(5, 12, 2, 0.96);
+  background: #050c02;
   line-height: 1.45;
 }
 .panel[hidden] { display: none; }
@@ -116,7 +116,7 @@ html, body {
   font-family: "Pixeled", monospace; font-size: 22px;
   margin: 0 0 6px; color: #d3f9bc;
 }
-.panel p { margin: 0; max-width: 40ch; font-size: 14px; }
+.panel p { margin: 0; max-width: 42ch; font-size: 13px; }
 .menu-btn {
   background: #16280c; color: #d3f9bc;
   border: 2px solid #3d621f; border-radius: 10px;
