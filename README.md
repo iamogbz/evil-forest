@@ -1,8 +1,6 @@
-# Evil Forest (plain-JS port)
+# Evil Forest
 
-A framework-free port of the Construct 3 original at
 [ogbizi.com/evil-forest](https://ogbizi.com/evil-forest/)
-([iamogbz/evil-forest](https://github.com/iamogbz/evil-forest)).
 
 Find a way out of the forest. Don't let the spirits get you.
 They move only when you move. They follow only when hidden.
@@ -39,8 +37,3 @@ Four levels, extracted tile-for-tile from the original export's
 - `images/`, `fonts/`, `icons/` — original sprites, font and icons
 - `test.js` — `node test.js` checks the cone, pathfinding and
   that every level has a player, an exit and a walkable route
-
-Touch support, left as WIP in the original's last commit, is
-finished here with on-screen controls — a move D-pad (hold to
-keep stepping) and a look pad to aim the vision cone — after
-swipe gestures proved too finicky in play.
