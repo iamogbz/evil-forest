@@ -108,6 +108,7 @@ if (typeof document !== 'undefined') {
   let busyUntil = 0;
   let transitionAt = 0;
   let outcome = null; // 'win' | 'lose' once revealed
+  let customCodes = null; // tile codes when playing a shared/editor level
   // Highest level reached; beating a level unlocks the next for
   // the level selector, remembered between visits.
   let unlocked = Math.min(LEVELS.length - 1,
@@ -146,7 +147,10 @@ if (typeof document !== 'undefined') {
       el.style.display = key === name ? 'flex' : 'none';
     }
     hud.hidden = !['playing', 'paused', 'revealed'].includes(screen);
-    hudLevel.textContent = `Level ${levelIndex}`;
+    hudLevel.textContent = customCodes ? 'Custom level' : `Level ${levelIndex}`;
+    document.getElementById('editor-bar').hidden = screen !== 'editor';
+    document.getElementById('controls').style.display =
+      screen === 'editor' ? 'none' : '';
     const cont = document.getElementById('btn-continue');
     cont.hidden = unlocked === 0;
     cont.textContent = `Continue — Level ${unlocked}`;
@@ -163,27 +167,29 @@ if (typeof document !== 'undefined') {
   }
   const on = (id, fn) => document.getElementById(id)
     .addEventListener('click', fn);
-  on('btn-play', () => { levelIndex = 0; loadLevel(0); });
-  on('btn-continue', () => { levelIndex = unlocked; loadLevel(unlocked); });
+  on('btn-play', () => { customCodes = null; levelIndex = 0; loadLevel(0); });
+  on('btn-continue', () => { customCodes = null; levelIndex = unlocked; loadLevel(unlocked); });
   on('btn-howto', () => { howtoReturn = 'menu'; showPanel('howto'); });
   on('btn-pause-howto', () => { howtoReturn = 'pause'; showPanel('howto'); });
   on('btn-howto-back', () => showPanel(howtoReturn));
   on('btn-pause', pauseGame);
   on('btn-resume', resumeGame);
-  on('btn-restart', () => loadLevel(levelIndex));
-  on('btn-pause-restart', () => loadLevel(levelIndex));
+  on('btn-restart', () => customCodes ? loadCustom(customCodes) : loadLevel(levelIndex));
+  on('btn-pause-restart', () => customCodes ? loadCustom(customCodes) : loadLevel(levelIndex));
   on('btn-quit', toMenu);
   on('btn-next', () => loadLevel(levelIndex + 1));
-  on('btn-replay', () => loadLevel(levelIndex));
+  on('btn-replay', () => customCodes ? loadCustom(customCodes) : loadLevel(levelIndex));
   on('btn-complete-menu', toMenu);
-  on('btn-retry', () => loadLevel(levelIndex));
+  on('btn-retry', () => customCodes ? loadCustom(customCodes) : loadLevel(levelIndex));
   on('btn-lose-menu', toMenu);
   on('btn-again', () => { levelIndex = 0; loadLevel(0); });
   on('btn-exit-menu', toMenu);
 
   function loadLevel(index) {
     levelIndex = index;
-    const level = LEVELS[index];
+    loadLevelData(LEVELS[index]);
+  }
+  function loadLevelData(level) {
     ground = []; obstacles = []; spirits = [];
     for (const t of level.tiles) {
       if (t.player) {
@@ -272,7 +278,7 @@ if (typeof document !== 'undefined') {
   }
 
   function update(now) {
-    if (screen === 'paused' || screen === 'menu') return;
+    if (screen === 'paused' || screen === 'menu' || screen === 'editor') return;
     for (const e of [player, ...spirits]) {
       if (!e.anim) continue;
       const t = Math.min(1, (now - e.anim.start) / MOVE_MS);
@@ -299,6 +305,16 @@ if (typeof document !== 'undefined') {
         return;
       }
       outcome = null;
+      if (customCodes) {
+        screen = 'complete';
+        document.getElementById('complete-title').textContent = 'Level complete';
+        document.getElementById('btn-next').hidden = true;
+        document.getElementById('btn-share-complete').hidden = false;
+        showPanel('complete');
+        return;
+      }
+      document.getElementById('btn-next').hidden = false;
+      document.getElementById('btn-share-complete').hidden = true;
       if (levelIndex + 1 > unlocked) {
         unlocked = Math.min(LEVELS.length - 1, levelIndex + 1);
         localStorage.setItem('evil-forest-unlocked', String(unlocked));
@@ -391,7 +407,8 @@ if (typeof document !== 'undefined') {
 
   function frame(now) {
     update(now);
-    if (screen === 'menu') drawIntro();
+    if (screen === 'editor') drawEditor();
+    else if (screen === 'menu') drawIntro();
     else if (screen === 'exit') drawExit();
     else drawLevel();
     requestAnimationFrame(frame);
@@ -402,6 +419,7 @@ if (typeof document !== 'undefined') {
   // ---------- input ----------
 
   function start() {
+    if (screen === 'editor') return;
     if (screen === 'menu') { levelIndex = unlocked; loadLevel(unlocked); }
     else if (screen === 'exit') { levelIndex = 0; loadLevel(0); }
     else if (screen === 'paused') resumeGame();
@@ -439,6 +457,185 @@ if (typeof document !== 'undefined') {
   // On-screen controls replace the swipe gestures (too finicky):
   // a D-pad to move, a look pad to aim the vision cone. Tap the
   // canvas (or press any pad button) to start.
+
+  // ---------- level editor + share links ----------
+  // Tile codes, 4 bits each: a level is 32 bytes, ~43 base64url
+  // chars in the URL fragment. No server involved.
+  const TILE_CODES = ['empty', 'grass', 'path', 'tree', 'rock',
+    'spirit-tree', 'spirit-rock', 'player', 'exit'];
+  const TOOLS = [
+    ['grass', 'Grass'], ['path', 'Path'], ['empty', 'Barrier'],
+    ['tree', 'Tree'], ['rock', 'Rock'],
+    ['spirit-tree', 'Spirit tree'], ['spirit-rock', 'Spirit rock'],
+    ['player', 'Start'], ['exit', 'Exit'],
+  ];
+  let editorGrid = null;
+  let editorTool = 'tree';
+  const editorStatus = document.getElementById('editor-status');
+  const blankGrid = () => {
+    const g = new Array(GRID * GRID).fill(TILE_CODES.indexOf('grass'));
+    g[4 * GRID + 0] = TILE_CODES.indexOf('player');
+    g[4 * GRID + 7] = TILE_CODES.indexOf('exit');
+    return g;
+  };
+  function encodeLevel(codes) {
+    const bytes = new Uint8Array(32);
+    codes.forEach((c, i) => {
+      if (i % 2 === 0) bytes[i / 2] |= c << 4;
+      else bytes[(i - 1) / 2] |= c;
+    });
+    return btoa(String.fromCharCode(...bytes))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function decodeLevel(str) {
+    try {
+      const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+      const raw = atob(b64 + '='.repeat((4 - b64.length % 4) % 4));
+      if (raw.length !== 32) return null;
+      const codes = [];
+      for (const ch of raw) {
+        codes.push(ch.charCodeAt(0) >> 4, ch.charCodeAt(0) & 15);
+      }
+      if (codes.some(c => c >= TILE_CODES.length)) return null;
+      if (codes.filter(c => c === 7).length !== 1) return null;
+      if (codes.filter(c => c === 8).length !== 1) return null;
+      return codes;
+    } catch { return null; }
+  }
+  function codesToLevel(codes) {
+    const tiles = [];
+    codes.forEach((c, i) => {
+      const x = i % GRID, y = Math.floor(i / GRID), name = TILE_CODES[c];
+      if (name === 'player') tiles.push({ x, y, kind: 'grass', player: true });
+      else if (name === 'exit') tiles.push({ x, y, kind: 'path', exit: true });
+      else if (name.startsWith('spirit-'))
+        tiles.push({ x, y, kind: name.slice(7), spirit: true });
+      else tiles.push({ x, y, kind: name });
+    });
+    return { name: 'Custom level', tiles };
+  }
+  function loadCustom(codes) {
+    customCodes = codes;
+    loadLevelData(codesToLevel(codes));
+  }
+  function exitReachable(codes) {
+    const start = codes.indexOf(7), goal = codes.indexOf(8);
+    const seen = new Set([start]), queue = [start];
+    while (queue.length) {
+      const i = queue.pop();
+      if (i === goal) return true;
+      const x = i % GRID, y = Math.floor(i / GRID);
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) continue;
+        const j = ny * GRID + nx;
+        if (seen.has(j)) continue;
+        // Trees, rocks and barriers block; spirits move, so pass.
+        if ([0, 3, 4].includes(codes[j])) continue;
+        seen.add(j); queue.push(j);
+      }
+    }
+    return false;
+  }
+  function shareLink(codes) {
+    return `${location.origin}${location.pathname}#level=${encodeLevel(codes)}`;
+  }
+  async function copyShare(codes, statusEl) {
+    const link = shareLink(codes);
+    history.replaceState(null, '', link);
+    try {
+      await navigator.clipboard.writeText(link);
+      if (statusEl) statusEl.textContent = 'Share link copied.';
+    } catch {
+      if (statusEl) statusEl.textContent = link;
+    }
+  }
+  const toolsEl = document.getElementById('editor-tools');
+  for (const [code, label] of TOOLS) {
+    const btn = document.createElement('button');
+    btn.className = 'tool-btn' + (code === editorTool ? ' selected' : '');
+    btn.textContent = label;
+    btn.addEventListener('click', () => {
+      editorTool = code;
+      toolsEl.querySelectorAll('.tool-btn').forEach(b =>
+        b.classList.toggle('selected', b === btn));
+    });
+    toolsEl.appendChild(btn);
+  }
+  function openEditor() {
+    if (!editorGrid) editorGrid = customCodes ? [...customCodes] : blankGrid();
+    screen = 'editor';
+    editorStatus.textContent = 'Paint tiles, place the start and exit, then test or share.';
+    showPanel(null);
+  }
+  on('btn-editor', openEditor);
+  on('btn-editor-back', toMenu);
+  on('btn-editor-clear', () => { editorGrid = blankGrid(); });
+  on('btn-editor-test', () => {
+    if (!exitReachable(editorGrid)) {
+      editorStatus.textContent = 'The exit is not reachable from the start.';
+      return;
+    }
+    loadCustom([...editorGrid]);
+  });
+  on('btn-editor-share', () => {
+    if (!exitReachable(editorGrid)) {
+      editorStatus.textContent = 'The exit is not reachable from the start.';
+      return;
+    }
+    copyShare(editorGrid, editorStatus);
+  });
+  on('btn-share-complete', () => copyShare(customCodes, null));
+  let painting = false;
+  function paintAt(e) {
+    const r = canvas.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left) / r.width * GRID);
+    const y = Math.floor((e.clientY - r.top) / r.height * GRID);
+    if (x < 0 || y < 0 || x >= GRID || y >= GRID) return;
+    const code = TILE_CODES.indexOf(editorTool);
+    // Exactly one start and one exit: placing moves the old one.
+    if (code === 7 || code === 8) {
+      const old = editorGrid.indexOf(code);
+      if (old >= 0) editorGrid[old] = TILE_CODES.indexOf('grass');
+    }
+    editorGrid[y * GRID + x] = code;
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (screen !== 'editor') return;
+    painting = true; paintAt(e);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (screen === 'editor' && painting) paintAt(e);
+  });
+  addEventListener('pointerup', () => { painting = false; });
+  function drawEditor() {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    editorGrid.forEach((c, i) => {
+      const x = (i % GRID) * TILE, y = Math.floor(i / GRID) * TILE;
+      const name = TILE_CODES[c];
+      const base = name === 'player' ? 'grass'
+        : name === 'exit' ? 'path'
+        : name.startsWith('spirit-') ? name.slice(7) : name;
+      drawSprite(base, 0, x, y, TILE);
+      if (name === 'player') drawSprite('player', 0, x, y, TILE);
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      if (name === 'exit') ctx.fillText('EXIT', x + TILE / 2, y + TILE / 2 + 7);
+      if (name.startsWith('spirit-'))
+        ctx.fillText('S', x + TILE / 2, y + TILE / 2 + 7);
+    });
+  }
+  // A shared level in the URL loads straight into play.
+  const shared = location.hash.match(/#level=([A-Za-z0-9_-]+)/);
+  if (shared) {
+    const codes = decodeLevel(shared[1]);
+    if (codes) { editorGrid = [...codes]; loadCustom(codes); }
+  }
+
   let repeatTimer = null;
   for (const btn of document.querySelectorAll('[data-move]')) {
     const [dx, dy] = btn.dataset.move.split(',').map(Number);

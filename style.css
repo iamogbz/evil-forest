@@ -131,3 +131,15 @@ html, body {
   text-transform: uppercase; opacity: 0.75; margin-top: 6px;
 }
 #level-select { display: flex; gap: 8px; align-items: center; }
+
+#editor-bar { width: min(94vw, 512px); }
+#editor-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.tool-btn {
+  font: inherit; font-size: 13px; color: #d8e6c3; cursor: pointer;
+  background: #16240c; border: 1px solid #3d5a22; border-radius: 8px;
+  padding: 7px 10px;
+}
+.tool-btn.selected { background: #3d5a22; color: #fff; }
+#editor-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+#editor-actions .menu-btn { min-width: 0; font-size: 14px; }
+#editor-status { text-align: center; font-size: 13px; min-height: 1.2em; margin: 6px 0 0; }

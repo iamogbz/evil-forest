@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" type="image/png" href="icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
-<link rel="stylesheet" href="style-v13.css">
+<link rel="stylesheet" href="style-v14.css">
 </head>
 <body>
 <main id="wrap">
@@ -26,6 +26,7 @@
       <button id="btn-continue" class="menu-btn" hidden>Continue</button>
       <div class="menu-label">Levels</div>
       <div id="level-select" aria-label="Level select"></div>
+      <button id="btn-editor" class="menu-btn">Level editor</button>
       <button id="btn-howto" class="menu-btn">How to play</button>
     </section>
 
@@ -55,6 +56,7 @@
       <h2 id="complete-title">Level complete</h2>
       <button id="btn-next" class="menu-btn primary">Next level</button>
       <button id="btn-replay" class="menu-btn">Replay</button>
+      <button id="btn-share-complete" class="menu-btn" hidden>Copy share link</button>
       <button id="btn-complete-menu" class="menu-btn">Main menu</button>
     </section>
 
@@ -69,6 +71,17 @@
       <button id="btn-again" class="menu-btn primary">Play again</button>
       <button id="btn-exit-menu" class="menu-btn">Main menu</button>
     </section>
+  </div>
+
+  <div id="editor-bar" hidden>
+    <div id="editor-tools" aria-label="Editor tools"></div>
+    <div id="editor-actions">
+      <button id="btn-editor-test" class="menu-btn primary">Test play</button>
+      <button id="btn-editor-share" class="menu-btn">Copy share link</button>
+      <button id="btn-editor-clear" class="menu-btn">Clear</button>
+      <button id="btn-editor-back" class="menu-btn">Back</button>
+    </div>
+    <p id="editor-status" role="status"></p>
   </div>
 
   <div id="controls">
@@ -95,7 +108,7 @@
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 </script>
-<script src="levels-v13.js"></script>
-<script src="game-v13.js"></script>
+<script src="levels-v14.js"></script>
+<script src="game-v14.js"></script>
 </body>
 </html>
