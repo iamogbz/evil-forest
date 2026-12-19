@@ -206,7 +206,11 @@ if (typeof document !== 'undefined') {
     spirits.some(s => s !== ignoreSpirit && s.x === x && s.y === y);
 
   function spiritSeen(s) {
-    return inCone(player.x, player.y, lookAngle, s.x, s.y);
+    // Frozen while in the cone OR still fading out: opacity lags
+    // the cone, so cone-only checks let a partly visible spirit
+    // move. It may move only once fully invisible.
+    return s.opacity > 0 ||
+      inCone(player.x, player.y, lookAngle, s.x, s.y);
   }
 
   function animate(entity, toX, toY, now) {
