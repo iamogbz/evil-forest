@@ -146,10 +146,11 @@ if (typeof document !== 'undefined') {
     const now = performance.now();
     if (screen !== 'playing' || now < busyUntil || transitionAt) return;
     const nx = player.x + dx, ny = player.y + dy;
-    // The player stays on the path: grass, rocks and trees block.
-    // A blocked press still counts as a turn for the spirits.
-    const onPath = ground.some(t => t.x === nx && t.y === ny && t.kind === 'path');
-    const moved = onPath && !solidAt(nx, ny);
+    // Grass and path are walkable; trees, rocks, spirits and the
+    // empty barrier tiles block. A blocked press still counts as
+    // a turn for the spirits.
+    const moved = nx >= 0 && ny >= 0 && nx < GRID && ny < GRID &&
+      !solidAt(nx, ny);
     if (moved) animate(player, nx, ny, now);
     busyUntil = now + MOVE_MS;
 

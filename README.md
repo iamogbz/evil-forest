@@ -14,9 +14,9 @@ So look around before moving.
 Open `index.html` in a browser (or serve the folder statically).
 No build step, no dependencies.
 
-- **Arrows / WASD / swipe** — move one tile, staying on the path
-  (grass, rocks and trees block; a blocked press still counts as
-  a turn for the spirits)
+- **Arrows / WASD / swipe** — move one tile. Grass and path are
+  walkable; trees, rocks and spirits block, and a blocked press
+  still counts as a turn for the spirits
 - **Mouse / touch-drag** — look. Rocks and trees are only visible
   in the half-plane you are looking toward, within a few tiles,
   and a spirit you can see stays frozen in its disguise. A hidden
