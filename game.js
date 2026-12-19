@@ -179,6 +179,7 @@ if (typeof document !== 'undefined') {
   on('btn-exit-menu', toMenu);
 
   function loadLevel(index) {
+    levelIndex = index;
     const level = LEVELS[index];
     ground = []; obstacles = []; spirits = [];
     for (const t of level.tiles) {

@@ -100,11 +100,11 @@ html, body {
 }
 #stage { position: relative; line-height: 0; }
 .panel {
-  position: absolute; inset: 0;
+  position: absolute; inset: 0; height: 100%;
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
   gap: 9px; padding: 16px; overflow-y: auto; text-align: center;
-  background: rgba(5, 12, 2, 0.88);
+  background: rgba(5, 12, 2, 0.96);
   line-height: 1.45;
 }
 .panel[hidden] { display: none; }
