@@ -140,7 +140,10 @@ if (typeof document !== 'undefined') {
   const hudLevel = document.getElementById('hud-level');
   let howtoReturn = 'menu';
   function showPanel(name) {
-    for (const [key, el] of Object.entries(panels)) el.hidden = key !== name;
+    for (const [key, el] of Object.entries(panels)) {
+      el.hidden = key !== name;
+      el.style.display = key === name ? 'flex' : 'none';
+    }
     hud.hidden = !['playing', 'paused', 'revealed'].includes(screen);
     hudLevel.textContent = `Level ${levelIndex}`;
     const cont = document.getElementById('btn-continue');
