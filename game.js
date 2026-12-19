@@ -366,7 +366,7 @@ if (typeof document !== 'undefined') {
     ctx.fillRect(x, y, size, size);
     const u0 = size / 64;
     ellipse(x + (16 + hash2(gx, gy) * 32) * u0, y + (16 + hash2(gy, gx) * 32) * u0,
-      22 * u0, 13 * u0, 'rgba(70,140,80,0.20)');
+      20 * u0, 11 * u0, 'rgba(70,140,80,0.10)');
     const u = size / 64;
     for (let i = 0; i < 7; i++) {
       const hx = hash2(gx * 7 + i, gy * 13), hy = hash2(gx * 3, gy * 7 + i);
@@ -389,7 +389,9 @@ if (typeof document !== 'undefined') {
     ctx.fillStyle = '#d9b878';
     ctx.fillRect(x, y, size, size);
     ellipse(x + 32 * u, y + 32 * u, 30 * u, 24 * u, '#e6c98c');
-    const stones = [[32, 22, 11, 7], [20, 44, 9, 6], [46, 42, 10, 6]];
+    const stones = [[24 + hash2(gx, gy) * 16, 20, 8, 5],
+      [16 + hash2(gy, gx) * 10, 44, 7, 4.5],
+      [42 + hash2(gx + 4, gy) * 10, 40, 7.5, 5]];
     for (const [sx, sy, rx, ry] of stones) {
       const jx = (hash2(gx + sx, gy) - 0.5) * 5, jy = (hash2(gy + sy, gx) - 0.5) * 4;
       ellipse(x + (sx + jx) * u, y + (sy + jy + 2) * u, rx * u, ry * u, 'rgba(0,0,0,0.18)');
@@ -398,11 +400,11 @@ if (typeof document !== 'undefined') {
     }
   }
   function drawBarrier(x, y, size, gx, gy) {
-    ctx.fillStyle = '#101a12'; ctx.fillRect(x, y, size, size);
+    ctx.fillStyle = '#14261a'; ctx.fillRect(x, y, size, size);
     const u = size / 64;
-    const drift = Math.sin(frameNow / 2400 + gx + gy) * 4;
-    ellipse(x + (32 + drift) * u, y + 34 * u, 26 * u, 10 * u, 'rgba(160,190,170,0.10)');
-    ellipse(x + (24 - drift) * u, y + 22 * u, 18 * u, 7 * u, 'rgba(160,190,170,0.08)');
+    // faint distant canopy silhouettes in the dark
+    ellipse(x + (18 + hash2(gx, gy) * 28) * u, y + 26 * u, 17 * u, 14 * u, 'rgba(30,70,42,0.55)');
+    ellipse(x + (14 + hash2(gy, gx) * 36) * u, y + 44 * u, 14 * u, 11 * u, 'rgba(24,58,36,0.5)');
   }
   function drawTree(x, y, size, gx, gy, opacity = 1) {
     const u = size / 64;
@@ -635,8 +637,8 @@ if (typeof document !== 'undefined') {
       lookAngle - DRAWN_CONE_HALF_ANGLE, lookAngle + DRAWN_CONE_HALF_ANGLE);
     ctx.closePath();
     const coneGrad = ctx.createRadialGradient(cx, cy, TILE * 0.4, cx, cy, 3.5 * TILE);
-    coneGrad.addColorStop(0, 'rgba(255, 240, 180, 0.30)');
-    coneGrad.addColorStop(1, 'rgba(255, 240, 180, 0.02)');
+    coneGrad.addColorStop(0, 'rgba(255, 240, 180, 0.38)');
+    coneGrad.addColorStop(1, 'rgba(255, 240, 180, 0.05)');
     ctx.fillStyle = coneGrad;
     ctx.fill();
 
@@ -653,8 +655,12 @@ if (typeof document !== 'undefined') {
         screen === 'revealed' ? 1 : s.opacity);
     }
     drawExitPortal(exitTile.x * TILE, exitTile.y * TILE, TILE);
-    drawPlayer(player.rx * TILE - TILE * 0.09,
-      player.ry * TILE - TILE * 0.16, TILE * 1.18);
+    ctx.save();
+    ctx.translate((player.rx + 0.5) * TILE, (player.ry + 0.5) * TILE);
+    ctx.scale(1.18, 1.18);
+    ctx.translate(-TILE / 2, -TILE / 2);
+    drawPlayer(0, 0, TILE);
+    ctx.restore();
     // fireflies
     for (let i = 0; i < 14; i++) {
       const fx = (hash2(i, 3) * VIEW + Math.sin(frameNow / 1600 + i * 2.1) * 22 + VIEW) % VIEW;
@@ -956,6 +962,8 @@ if (typeof document !== 'undefined') {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     editor.codes.forEach((c, i) => {
       const x = (i % GRID) * TILE, y = Math.floor(i / GRID) * TILE;
+      if (BASE_CODES[c] === 'tree' || BASE_CODES[c] === 'rock')
+        drawGrass(x, y, TILE, i % GRID, Math.floor(i / GRID));
       drawSprite(BASE_CODES[c], 0, x, y, TILE);
       ctx.strokeStyle = 'rgba(255,255,255,0.15)';
       ctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
