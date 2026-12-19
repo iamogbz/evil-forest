@@ -203,12 +203,25 @@ if (typeof document !== 'undefined') {
         if (t.exit) exitTile = { x: t.x, y: t.y };
       }
     }
+    for (const s of spirits) chooseDisguise(s);
     screen = 'playing';
     busyUntil = 0;
     transitionAt = 0;
     showPanel(null);
   }
 
+  // A spirit pretends to be whatever surrounds it: count trees
+  // and rocks nearby, majority wins, a tie is a coin flip.
+  function chooseDisguise(s) {
+    let trees = 0, rocks = 0;
+    for (const o of obstacles) {
+      if (Math.max(Math.abs(o.x - s.x), Math.abs(o.y - s.y)) > 2) continue;
+      if (o.kind === 'tree') trees++; else rocks++;
+    }
+    s.kind = trees === rocks
+      ? (Math.random() < 0.5 ? 'tree' : 'rock')
+      : trees > rocks ? 'tree' : 'rock';
+  }
   const solidAt = (x, y, ignoreSpirit) =>
     obstacles.some(o => o.x === x && o.y === y) ||
     ground.some(t => t.x === x && t.y === y && t.kind === 'empty') ||
@@ -259,6 +272,7 @@ if (typeof document !== 'undefined') {
         s.x = s.rx = step[0];
         s.y = s.ry = step[1];
         s.anim = null;
+        chooseDisguise(s); // re-blend for the new spot, still unseen
       }
     }
 
@@ -462,11 +476,11 @@ if (typeof document !== 'undefined') {
   // Tile codes, 4 bits each: a level is 32 bytes, ~43 base64url
   // chars in the URL fragment. No server involved.
   const TILE_CODES = ['empty', 'grass', 'path', 'tree', 'rock',
-    'spirit-tree', 'spirit-rock', 'player', 'exit'];
+    'spirit', 'spirit', 'player', 'exit'];
   const TOOLS = [
     ['grass', 'Grass'], ['path', 'Path'], ['empty', 'Barrier'],
     ['tree', 'Tree'], ['rock', 'Rock'],
-    ['spirit-tree', 'Spirit tree'], ['spirit-rock', 'Spirit rock'],
+    ['spirit', 'Spirit'],
     ['player', 'Start'], ['exit', 'Exit'],
   ];
   let editorGrid = null;
@@ -508,8 +522,8 @@ if (typeof document !== 'undefined') {
       const x = i % GRID, y = Math.floor(i / GRID), name = TILE_CODES[c];
       if (name === 'player') tiles.push({ x, y, kind: 'grass', player: true });
       else if (name === 'exit') tiles.push({ x, y, kind: 'path', exit: true });
-      else if (name.startsWith('spirit-'))
-        tiles.push({ x, y, kind: name.slice(7), spirit: true });
+      else if (name === 'spirit')
+        tiles.push({ x, y, kind: 'tree', spirit: true });
       else tiles.push({ x, y, kind: name });
     });
     return { name: 'Custom level', tiles };
@@ -614,19 +628,18 @@ if (typeof document !== 'undefined') {
     editorGrid.forEach((c, i) => {
       const x = (i % GRID) * TILE, y = Math.floor(i / GRID) * TILE;
       const name = TILE_CODES[c];
-      const base = name === 'player' ? 'grass'
-        : name === 'exit' ? 'path'
-        : name.startsWith('spirit-') ? name.slice(7) : name;
+      const base = name === 'player' || name === 'spirit' ? 'grass'
+        : name === 'exit' ? 'path' : name;
       drawSprite(base, 0, x, y, TILE);
       if (name === 'player') drawSprite('player', 0, x, y, TILE);
+      if (name === 'spirit') drawSprite('spirit', 0, x, y, TILE);
       ctx.strokeStyle = 'rgba(255,255,255,0.15)';
       ctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 20px sans-serif';
       ctx.textAlign = 'center';
       if (name === 'exit') ctx.fillText('EXIT', x + TILE / 2, y + TILE / 2 + 7);
-      if (name.startsWith('spirit-'))
-        ctx.fillText('S', x + TILE / 2, y + TILE / 2 + 7);
+
     });
   }
   // A shared level in the URL loads straight into play.
