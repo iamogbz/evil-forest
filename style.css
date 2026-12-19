@@ -15,8 +15,8 @@ html, body {
   gap: 10px; padding: 12px;
 }
 #game {
-  width: min(94vw, calc(100dvh - 250px), 512px);
-  height: min(94vw, calc(100dvh - 250px), 512px);
+  width: min(94vw, calc(100dvh - 300px), 512px);
+  height: min(94vw, calc(100dvh - 300px), 512px);
   image-rendering: pixelated;
   background: #000;
   touch-action: none; /* we handle swipe/drag ourselves */
@@ -72,3 +72,14 @@ html, body {
   transform: rotate(-90deg);
   pointer-events: none;
 }
+
+#level-select { display: flex; gap: 8px; align-items: center; }
+.level-btn {
+  background: #16280c; color: #d3f9bc;
+  border: 2px solid #3d621f; border-radius: 8px;
+  min-width: 44px; height: 40px; padding: 0 10px;
+  font-family: monospace; font-size: 16px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.level-btn.current { background: #2c4a16; border-color: #d3f9bc; }
+.level-btn:disabled { opacity: 0.35; cursor: default; }

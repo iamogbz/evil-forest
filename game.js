@@ -107,6 +107,29 @@ if (typeof document !== 'undefined') {
   let lookPoint = null; // canvas coords the player is looking toward
   let busyUntil = 0;
   let transitionAt = 0;
+  // Highest level reached; beating a level unlocks the next for
+  // the level selector, remembered between visits.
+  let unlocked = Math.min(LEVELS.length - 1,
+    Math.max(0, parseInt(localStorage.getItem('evil-forest-unlocked') || '0', 10) || 0));
+  const levelSelect = document.getElementById('level-select');
+  const levelButtons = LEVELS.map((level, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'level-btn';
+    btn.textContent = i;
+    btn.setAttribute('aria-label', `Play level ${i}`);
+    btn.addEventListener('click', () => {
+      if (i <= unlocked) { levelIndex = i; loadLevel(i); refreshLevelSelect(); }
+    });
+    levelSelect.appendChild(btn);
+    return btn;
+  });
+  function refreshLevelSelect() {
+    levelButtons.forEach((btn, i) => {
+      btn.disabled = i > unlocked;
+      btn.classList.toggle('current', i === levelIndex && screen === 'playing');
+      btn.title = i > unlocked ? `Beat level ${i - 1} to unlock` : `Play level ${i}`;
+    });
+  }
 
   function loadLevel(index) {
     const level = LEVELS[index];
@@ -126,6 +149,7 @@ if (typeof document !== 'undefined') {
     screen = 'playing';
     busyUntil = 0;
     transitionAt = 0;
+    refreshLevelSelect();
   }
 
   const solidAt = (x, y, ignoreSpirit) =>
@@ -194,8 +218,12 @@ if (typeof document !== 'undefined') {
     }
     if (transitionAt && now >= transitionAt) {
       transitionAt = 0;
+      if (levelIndex + 1 > unlocked) {
+        unlocked = Math.min(LEVELS.length - 1, levelIndex + 1);
+        localStorage.setItem('evil-forest-unlocked', String(unlocked));
+      }
       if (levelIndex + 1 < LEVELS.length) loadLevel(++levelIndex);
-      else screen = 'exit';
+      else { screen = 'exit'; refreshLevelSelect(); }
     }
   }
 
@@ -231,11 +259,9 @@ if (typeof document !== 'undefined') {
     ], 36, 15, '#000', 1.55);
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 288, VIEW, VIEW - 288);
-    drawText(['Controls', '', 'ARROWS/PAD: move', 'MOUSE/LOOK PAD: look'],
-      330, 16, '#fff', 1.6);
     // player, rock, tree, spirit — as on the original intro
     ['player', 'rock', 'tree', 'spirit'].forEach((kind, i) =>
-      drawSprite(kind, 0, 172 + i * 48, 412, 24));
+      drawSprite(kind, 0, 172 + i * 48, 368, 32));
     ctx.strokeStyle = '#d3f9bc';
     ctx.strokeRect(176, 452, 160, 40);
     drawText(['ENTER'], 478, 16, '#d3f9bc');
