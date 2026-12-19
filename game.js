@@ -248,7 +248,11 @@ if (typeof document !== 'undefined') {
       // Spirits are solid and never take the player's tile: the
       // failure state is being boxed in, not a death screen.
       if (step && !(step[0] === player.x && step[1] === player.y)) {
-        animate(s, step[0], step[1], now);
+        // Snap, never slide: the player's sliding vision cone can
+        // sweep across a spirit mid-slide and catch it in motion.
+        s.x = s.rx = step[0];
+        s.y = s.ry = step[1];
+        s.anim = null;
       }
     }
 
