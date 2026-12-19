@@ -1,71 +1,25 @@
+@font-face {
+  font-family: "Pixeled";
+  src: url("fonts/Pixeled.ttf") format("truetype");
+}
+* { box-sizing: border-box; }
 html, body {
-	padding: 0;
-	margin: 0;
-	overflow: hidden;
-	
-	background: #000000;
-	color: white;
+  margin: 0; padding: 0; height: 100%;
+  background: #0a1405; color: #d3f9bc;
+  font-family: monospace;
 }
-
-html, body, canvas {
-	touch-action: none;
-	touch-action-delay: none;
+#wrap {
+  min-height: 100%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 10px; padding: 12px;
 }
-
-#notSupportedWrap {
-	margin: 2em auto 1em auto;
-	width: 75%;
-	max-width: 45em;
-	border: 2px solid #aaa;
-	border-radius: 1em;
-	padding: 2em;
-	background-color: #f0f0f0;
-	font-family: "Segoe UI", Frutiger, "Frutiger Linotype", "Dejavu Sans", "Helvetica Neue", Arial, sans-serif;
-	color: black;
+#game {
+  width: min(92vmin, 512px); height: min(92vmin, 512px);
+  image-rendering: pixelated;
+  background: #000;
+  touch-action: none; /* we handle swipe/drag ourselves */
+  user-select: none; -webkit-user-select: none;
+  outline: none;
 }
-
-#notSupportedTitle {
-	font-size: 1.8em;
-}
-
-.notSupportedMessage {
-	font-size: 1.2em;
-}
-
-.notSupportedMessage em {
-	color: #888;
-}
-
-/* bbcode styles */
-.bbCodeH1 {
-	font-size: 2em;
-	font-weight: bold;
-}
-
-.bbCodeH2 {
-	font-size: 1.5em;
-	font-weight: bold;
-}
-
-.bbCodeH3 {
-	font-size: 1.25em;
-	font-weight: bold;
-}
-
-.bbCodeH4 {
-	font-size: 1.1em;
-	font-weight: bold;
-}
-
-.bbCodeItem::before {
-	content: " • ";
-}
-
-/* screen reader text */
-.c3-screen-reader-text {
-	position: absolute;
-	width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(1px, 1px, 1px, 1px);
-}
+#hint { margin: 0; font-size: 13px; opacity: 0.75; text-align: center; }
