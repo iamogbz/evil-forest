@@ -456,30 +456,76 @@ if (typeof document !== 'undefined') {
     ctx.globalAlpha = 1;
   }
   function drawSpirit(x, y, size, opacity = 1) {
+    // True form: a tall, wispy sheet-ghost with hollow dripping
+    // eyes, a jagged mouth and clawed arms, wrapped in cold aura.
     const u = size / 64;
-    const float = Math.sin(frameNow / 420 + x) * 3 * u;
+    const float = Math.sin(frameNow / 380 + x * 0.7) * 3 * u;
+    const sway = Math.sin(frameNow / 520 + x) * 2 * u;
     ctx.globalAlpha = opacity;
-    ellipse(x + 32 * u, y + 56 * u, 15 * u, 4.5 * u, 'rgba(0,0,0,0.25)');
-    const grad = ctx.createLinearGradient(x, y + 8 * u, x, y + 56 * u);
-    grad.addColorStop(0, 'rgba(245,250,255,0.98)');
-    grad.addColorStop(1, 'rgba(170,215,255,0.75)');
+    ellipse(x + 32 * u, y + 58 * u, 16 * u, 4.5 * u, 'rgba(0,0,0,0.35)');
+    const aura = ctx.createRadialGradient(x + 32 * u, y + 30 * u, 4,
+      x + 32 * u, y + 30 * u, 34 * u);
+    aura.addColorStop(0, 'rgba(140,200,255,0.35)');
+    aura.addColorStop(1, 'rgba(140,200,255,0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath(); ctx.arc(x + 32 * u, y + 30 * u, 34 * u, 0, Math.PI * 2); ctx.fill();
+    const grad = ctx.createLinearGradient(x, y, x, y + 62 * u);
+    grad.addColorStop(0, 'rgba(248,252,255,0.98)');
+    grad.addColorStop(0.65, 'rgba(205,228,248,0.92)');
+    grad.addColorStop(1, 'rgba(150,190,230,0.55)');
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.moveTo(x + 16 * u, y + 52 * u + float);
-    ctx.quadraticCurveTo(x + 12 * u, y + 22 * u + float, x + 32 * u, y + 10 * u + float);
-    ctx.quadraticCurveTo(x + 52 * u, y + 22 * u + float, x + 48 * u, y + 52 * u + float);
-    for (let i = 0; i < 4; i++) {
-      const wx = 48 - i * 8;
-      ctx.quadraticCurveTo(x + (wx - 4) * u, y + (46 + (i % 2) * 5) * u + float,
-        x + (wx - 8) * u, y + 52 * u + float);
-    }
+    ctx.moveTo(x + (14 + sway) * u, y + 58 * u + float);
+    ctx.bezierCurveTo(x + 8 * u, y + 34 * u + float,
+      x + 14 * u, y + 12 * u + float, x + 32 * u, y + 4 * u + float);
+    ctx.bezierCurveTo(x + 50 * u, y + 12 * u + float,
+      x + 56 * u, y + 34 * u + float, x + (50 - sway) * u, y + 58 * u + float);
+    const hem = [50, 44, 39, 34, 29, 24, 19, 14];
+    hem.forEach((hx, i) => {
+      const depth = i % 2 ? 48 : 60;
+      ctx.lineTo(x + (hx - 2.5) * u, y + depth * u + float);
+    });
     ctx.closePath(); ctx.fill();
-    ellipse(x + 25 * u, y + 30 * u + float, 3.4 * u, 5 * u, '#20303f');
-    ellipse(x + 39 * u, y + 30 * u + float, 3.4 * u, 5 * u, '#20303f');
-    ellipse(x + 20 * u, y + 38 * u + float, 4.4 * u, 2.6 * u, 'rgba(255,160,190,0.7)');
-    ellipse(x + 44 * u, y + 38 * u + float, 4.4 * u, 2.6 * u, 'rgba(255,160,190,0.7)');
-    ctx.strokeStyle = '#20303f'; ctx.lineWidth = 2 * u; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(x + 32 * u, y + 38 * u + float, 4 * u, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    ctx.strokeStyle = 'rgba(225,242,255,0.95)';
+    ctx.lineCap = 'round';
+    for (const dir of [-1, 1]) {
+      const ax = x + (32 + dir * 15) * u, ay = y + 36 * u + float;
+      ctx.lineWidth = 5 * u;
+      ctx.beginPath(); ctx.moveTo(ax, ay);
+      ctx.quadraticCurveTo(x + (32 + dir * 24) * u, y + 38 * u + float,
+        x + (32 + dir * 27) * u, y + 46 * u + float);
+      ctx.stroke();
+      ctx.lineWidth = 2.2 * u;
+      for (let f = -1; f <= 1; f++) {
+        ctx.beginPath();
+        ctx.moveTo(x + (32 + dir * 27) * u, y + 46 * u + float);
+        ctx.lineTo(x + (32 + dir * (29 + Math.abs(f))) * u,
+          y + (52 + f * 2) * u + float);
+        ctx.stroke();
+      }
+    }
+    for (const ex of [24, 40]) {
+      ellipse(x + ex * u, y + 24 * u + float, 4.6 * u, 7.5 * u, '#0a1420');
+      ctx.fillStyle = '#0a1420';
+      ctx.beginPath();
+      ctx.moveTo(x + (ex - 2) * u, y + 29 * u + float);
+      ctx.lineTo(x + ex * u, y + (38 + (ex === 24 ? 3 : 0)) * u + float);
+      ctx.lineTo(x + (ex + 2) * u, y + 29 * u + float);
+      ctx.closePath(); ctx.fill();
+      ellipse(x + (ex - 1.4) * u, y + 20 * u + float, 1.1 * u, 1.8 * u,
+        'rgba(190,225,255,0.9)');
+    }
+    ctx.fillStyle = '#0a1420';
+    ctx.beginPath();
+    const mx = 32, my = 38;
+    ctx.moveTo(x + (mx - 7) * u, y + my * u + float);
+    for (let i = 0; i < 4; i++) {
+      ctx.lineTo(x + (mx - 7 + i * 3.5 + 1.75) * u, y + (my + 6) * u + float);
+      ctx.lineTo(x + (mx - 7 + (i + 1) * 3.5) * u, y + my * u + float);
+    }
+    ctx.quadraticCurveTo(x + mx * u, y + (my + 13) * u + float,
+      x + (mx - 7) * u, y + my * u + float);
+    ctx.fill();
     ctx.globalAlpha = 1;
   }
   function drawPlayer(x, y, size) {
@@ -629,19 +675,6 @@ if (typeof document !== 'undefined') {
     ctx.fillRect(0, 0, VIEW, VIEW);
     for (const t of ground) drawSprite(t.kind, t.frame, t.x * TILE, t.y * TILE, TILE);
 
-    // Vision cone, faintly lit.
-    const cx = (player.rx + 0.5) * TILE, cy = (player.ry + 0.5) * TILE;
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, 3.5 * TILE,
-      lookAngle - DRAWN_CONE_HALF_ANGLE, lookAngle + DRAWN_CONE_HALF_ANGLE);
-    ctx.closePath();
-    const coneGrad = ctx.createRadialGradient(cx, cy, TILE * 0.4, cx, cy, 3.5 * TILE);
-    coneGrad.addColorStop(0, 'rgba(255, 240, 180, 0.38)');
-    coneGrad.addColorStop(1, 'rgba(255, 240, 180, 0.05)');
-    ctx.fillStyle = coneGrad;
-    ctx.fill();
-
     for (const o of obstacles) {
       drawGrass(o.x * TILE, o.y * TILE, TILE, o.x, o.y);
       if (o.opacity > 0) drawSprite(o.kind, 0, o.x * TILE, o.y * TILE, TILE, o.opacity);
@@ -661,6 +694,18 @@ if (typeof document !== 'undefined') {
     ctx.translate(-TILE / 2, -TILE / 2);
     drawPlayer(0, 0, TILE);
     ctx.restore();
+    // Vision cone, faintly lit.
+    const cx = (player.rx + 0.5) * TILE, cy = (player.ry + 0.5) * TILE;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, 3.5 * TILE,
+      lookAngle - DRAWN_CONE_HALF_ANGLE, lookAngle + DRAWN_CONE_HALF_ANGLE);
+    ctx.closePath();
+    const coneGrad = ctx.createRadialGradient(cx, cy, TILE * 0.4, cx, cy, 3.5 * TILE);
+    coneGrad.addColorStop(0, 'rgba(255, 240, 180, 0.38)');
+    coneGrad.addColorStop(1, 'rgba(255, 240, 180, 0.05)');
+    ctx.fillStyle = coneGrad;
+    ctx.fill();
     // fireflies
     for (let i = 0; i < 14; i++) {
       const fx = (hash2(i, 3) * VIEW + Math.sin(frameNow / 1600 + i * 2.1) * 22 + VIEW) % VIEW;
