@@ -15,7 +15,8 @@ html, body {
   gap: 10px; padding: 12px;
 }
 #game {
-  width: min(92vmin, 512px); height: min(92vmin, 512px);
+  width: min(94vw, calc(100dvh - 250px), 512px);
+  height: min(94vw, calc(100dvh - 250px), 512px);
   image-rendering: pixelated;
   background: #000;
   touch-action: none; /* we handle swipe/drag ourselves */
@@ -26,21 +27,21 @@ html, body {
 
 /* On-screen controls: move D-pad + look pad (replaces swipe gestures). */
 #controls {
-  display: flex; gap: 48px; align-items: flex-start;
+  display: flex; gap: 28px; align-items: flex-start;
   justify-content: center; width: min(92vmin, 512px);
 }
 .cluster { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .cluster-label { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; opacity: 0.75; }
 .dpad {
   display: grid;
-  grid-template-columns: repeat(3, 52px);
-  grid-template-rows: repeat(3, 52px);
+  grid-template-columns: repeat(3, 46px);
+  grid-template-rows: repeat(3, 46px);
   gap: 4px;
 }
 .pad-btn {
   background: #16280c; color: #d3f9bc;
   border: 2px solid #3d621f; border-radius: 10px;
-  font-size: 20px; cursor: pointer;
+  font-size: 30px; line-height: 1; cursor: pointer;
   touch-action: none; user-select: none; -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -50,7 +51,7 @@ html, body {
 .pad-btn.right { grid-area: 2 / 3; }
 .pad-btn.down { grid-area: 3 / 2; }
 #look-pad {
-  position: relative; width: 164px; height: 164px;
+  position: relative; width: 146px; height: 146px; flex: none;
   border: 2px solid #3d621f; border-radius: 50%;
   background: radial-gradient(circle, #16280c 0 58%, #0f1f08 59% 100%);
   touch-action: none; user-select: none; -webkit-user-select: none;
@@ -61,5 +62,13 @@ html, body {
   width: 44px; height: 44px; border-radius: 50%;
   background: #d3f9bc; opacity: 0.85;
   transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+#look-needle {
+  position: absolute; left: 50%; top: 50%;
+  width: 46%; height: 3px; background: #d3f9bc; opacity: 0.9;
+  transform-origin: 0 50%;
+  transform: rotate(-90deg);
   pointer-events: none;
 }

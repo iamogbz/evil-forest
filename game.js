@@ -334,6 +334,7 @@ if (typeof document !== 'undefined') {
       repeatTimer = setInterval(step, 240); // hold to keep stepping
     });
     const stop = () => clearInterval(repeatTimer);
+    btn.addEventListener('touchstart', (e) => { e.preventDefault(); step(); }, { passive: false });
     btn.addEventListener('pointerup', stop);
     btn.addEventListener('pointerleave', stop);
     btn.addEventListener('pointercancel', stop);
@@ -341,6 +342,7 @@ if (typeof document !== 'undefined') {
 
   const lookPad = document.getElementById('look-pad');
   const lookKnob = document.getElementById('look-knob');
+  const lookNeedle = document.getElementById('look-needle');
   function aimLook(e) {
     const r = lookPad.getBoundingClientRect();
     const dx = e.clientX - (r.left + r.width / 2);
@@ -348,10 +350,13 @@ if (typeof document !== 'undefined') {
     if (Math.hypot(dx, dy) < 6) return; // dead zone at the centre
     lookAngle = Math.atan2(dy, dx);
     lookPoint = null; // pad aim wins over the mouse until it moves
-    const max = r.width / 2 - 24;
+    // One-to-one: the knob sits under the finger (clamped to the
+    // pad) and the cone aims at exactly that angle.
+    const max = r.width / 2 - 22;
     const scale = Math.min(1, max / Math.hypot(dx, dy));
     lookKnob.style.transform =
       `translate(calc(-50% + ${dx * scale}px), calc(-50% + ${dy * scale}px))`;
+    lookNeedle.style.transform = `rotate(${lookAngle}rad)`;
   }
   let looking = false;
   lookPad.addEventListener('pointerdown', (e) => {
@@ -362,6 +367,13 @@ if (typeof document !== 'undefined') {
   });
   lookPad.addEventListener('pointermove', (e) => { if (looking) aimLook(e); });
   const endLook = () => { looking = false; };
+  lookPad.addEventListener('touchstart', (e) => {
+    e.preventDefault(); looking = true; aimLook(e.changedTouches[0]);
+  }, { passive: false });
+  lookPad.addEventListener('touchmove', (e) => {
+    e.preventDefault(); if (looking) aimLook(e.changedTouches[0]);
+  }, { passive: false });
+  lookPad.addEventListener('touchend', endLook);
   lookPad.addEventListener('pointerup', endLook);
   lookPad.addEventListener('pointercancel', endLook);
 }

@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" type="image/png" href="icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main id="wrap">
@@ -15,22 +15,22 @@
     <div class="cluster">
       <span class="cluster-label">Move</span>
       <div class="dpad">
-        <button class="pad-btn up" data-move="0,-1" aria-label="Move up">&#9650;</button>
-        <button class="pad-btn left" data-move="-1,0" aria-label="Move left">&#9664;</button>
-        <button class="pad-btn right" data-move="1,0" aria-label="Move right">&#9654;</button>
-        <button class="pad-btn down" data-move="0,1" aria-label="Move down">&#9660;</button>
+        <button class="pad-btn up" data-move="0,-1" aria-label="Move up">&#8593;</button>
+        <button class="pad-btn left" data-move="-1,0" aria-label="Move left">&#8592;</button>
+        <button class="pad-btn right" data-move="1,0" aria-label="Move right">&#8594;</button>
+        <button class="pad-btn down" data-move="0,1" aria-label="Move down">&#8595;</button>
       </div>
     </div>
     <div class="cluster">
       <span class="cluster-label">Look</span>
       <div id="look-pad" role="slider" aria-label="Look direction">
-        <div id="look-knob"></div>
+        <div id="look-needle"></div><div id="look-knob"></div>
       </div>
     </div>
   </div>
   <p id="hint">Arrows / pad: move &nbsp;·&nbsp; Mouse / look pad: look</p>
 </main>
-<script src="levels.js"></script>
-<script src="game.js"></script>
+<script src="levels.js?v=3"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>
