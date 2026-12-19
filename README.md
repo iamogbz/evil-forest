@@ -14,10 +14,10 @@ So look around before moving.
 Open `index.html` in a browser (or serve the folder statically).
 No build step, no dependencies.
 
-- **Arrows / WASD / swipe** — move one tile. Grass and path are
+- **Arrows / WASD / on-screen D-pad** — move one tile. Grass and path are
   walkable; trees, rocks and spirits block, and a blocked press
   still counts as a turn for the spirits
-- **Mouse / touch-drag** — look. Rocks and trees are only visible
+- **Mouse / on-screen look pad** — look. Rocks and trees are only visible
   in the half-plane you are looking toward, within a few tiles,
   and a spirit you can see stays frozen in its disguise. A hidden
   spirit steps toward you whenever you move. Spirits are solid
@@ -38,4 +38,6 @@ Four levels, extracted tile-for-tile from the original export's
   that every level has a player, an exit and a walkable route
 
 Touch support, left as WIP in the original's last commit, is
-finished here: drag to look, quick flick to move, tap to start.
+finished here with on-screen controls — a move D-pad (hold to
+keep stepping) and a look pad to aim the vision cone — after
+swipe gestures proved too finicky in play.

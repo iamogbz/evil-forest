@@ -11,7 +11,24 @@
 <body>
 <main id="wrap">
   <canvas id="game" width="512" height="512" aria-label="Evil Forest game"></canvas>
-  <p id="hint">Arrows / swipe: move &nbsp;·&nbsp; Mouse / touch-drag: look</p>
+  <div id="controls">
+    <div class="cluster">
+      <span class="cluster-label">Move</span>
+      <div class="dpad">
+        <button class="pad-btn up" data-move="0,-1" aria-label="Move up">&#9650;</button>
+        <button class="pad-btn left" data-move="-1,0" aria-label="Move left">&#9664;</button>
+        <button class="pad-btn right" data-move="1,0" aria-label="Move right">&#9654;</button>
+        <button class="pad-btn down" data-move="0,1" aria-label="Move down">&#9660;</button>
+      </div>
+    </div>
+    <div class="cluster">
+      <span class="cluster-label">Look</span>
+      <div id="look-pad" role="slider" aria-label="Look direction">
+        <div id="look-knob"></div>
+      </div>
+    </div>
+  </div>
+  <p id="hint">Arrows / pad: move &nbsp;·&nbsp; Mouse / look pad: look</p>
 </main>
 <script src="levels.js"></script>
 <script src="game.js"></script>

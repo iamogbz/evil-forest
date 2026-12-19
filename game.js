@@ -9,8 +9,8 @@
  *   They look like rock or trees. Not all the trees are spirit.
  *   So look around before moving.
  *
- * Controls: arrows / WASD / swipe to move one tile;
- *           mouse / touch-drag to aim the vision cone ("look").
+ * Controls: arrows / WASD / on-screen D-pad to move;
+ *           mouse / look pad to aim the vision cone ("look").
  * Rocks and trees (and the spirits disguised as them) are only
  * visible inside the cone; a spirit inside the cone is seen, so
  * it stays put — a hidden spirit steps toward you on your move.
@@ -231,7 +231,7 @@ if (typeof document !== 'undefined') {
     ], 36, 15, '#000', 1.55);
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 288, VIEW, VIEW - 288);
-    drawText(['Controls', '', 'ARROWS/SWIPE: move', 'MOUSE/TOUCH: look'],
+    drawText(['Controls', '', 'ARROWS/PAD: move', 'MOUSE/LOOK PAD: look'],
       330, 16, '#fff', 1.6);
     // player, rock, tree, spirit — as on the original intro
     ['player', 'rock', 'tree', 'spirit'].forEach((kind, i) =>
@@ -320,44 +320,48 @@ if (typeof document !== 'undefined') {
   canvas.addEventListener('mousemove', (e) => { lookPoint = canvasPoint(e); });
   canvas.addEventListener('click', start);
 
-  // Touch, finished from the original's WIP swipe support:
-  //  - drag: look (vision cone follows the finger)
-  //  - quick flick: move one tile in the flick direction
-  //  - tap: start / restart screens
-  let touch = null;
-  canvas.addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    const t = e.changedTouches[0];
-    touch = { x: t.clientX, y: t.clientY, time: performance.now(), swiped: false };
-    lookPoint = canvasPoint(t);
-  }, { passive: false });
+  // On-screen controls replace the swipe gestures (too finicky):
+  // a D-pad to move, a look pad to aim the vision cone. Tap the
+  // canvas (or press any pad button) to start.
+  let repeatTimer = null;
+  for (const btn of document.querySelectorAll('[data-move]')) {
+    const [dx, dy] = btn.dataset.move.split(',').map(Number);
+    const step = () => { start(); tryMove(dx, dy); };
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      step();
+      clearInterval(repeatTimer);
+      repeatTimer = setInterval(step, 240); // hold to keep stepping
+    });
+    const stop = () => clearInterval(repeatTimer);
+    btn.addEventListener('pointerup', stop);
+    btn.addEventListener('pointerleave', stop);
+    btn.addEventListener('pointercancel', stop);
+  }
 
-  canvas.addEventListener('touchmove', (e) => {
+  const lookPad = document.getElementById('look-pad');
+  const lookKnob = document.getElementById('look-knob');
+  function aimLook(e) {
+    const r = lookPad.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dy = e.clientY - (r.top + r.height / 2);
+    if (Math.hypot(dx, dy) < 6) return; // dead zone at the centre
+    lookAngle = Math.atan2(dy, dx);
+    lookPoint = null; // pad aim wins over the mouse until it moves
+    const max = r.width / 2 - 24;
+    const scale = Math.min(1, max / Math.hypot(dx, dy));
+    lookKnob.style.transform =
+      `translate(calc(-50% + ${dx * scale}px), calc(-50% + ${dy * scale}px))`;
+  }
+  let looking = false;
+  lookPad.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    const t = e.changedTouches[0];
-    lookPoint = canvasPoint(t); // drag to look
-    if (!touch || touch.swiped) return;
-    const dx = t.clientX - touch.x, dy = t.clientY - touch.y;
-    if (Math.hypot(dx, dy) > 48 && performance.now() - touch.time < 350) {
-      // A fast, long drag is a swipe: move once, in its direction.
-      if (Math.abs(dx) > Math.abs(dy)) tryMove(Math.sign(dx), 0);
-      else tryMove(0, Math.sign(dy));
-      touch.swiped = true;
-    }
-  }, { passive: false });
-
-  canvas.addEventListener('touchend', (e) => {
-    e.preventDefault();
-    if (!touch) return;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - touch.x, dy = t.clientY - touch.y;
-    const dt = performance.now() - touch.time;
-    if (!touch.swiped && Math.hypot(dx, dy) > 24 && dt < 350) {
-      if (Math.abs(dx) > Math.abs(dy)) tryMove(Math.sign(dx), 0);
-      else tryMove(0, Math.sign(dy));
-    } else if (Math.hypot(dx, dy) <= 10 && dt < 350) {
-      start(); // tap
-    }
-    touch = null;
-  }, { passive: false });
+    looking = true;
+    lookPad.setPointerCapture(e.pointerId);
+    aimLook(e);
+  });
+  lookPad.addEventListener('pointermove', (e) => { if (looking) aimLook(e); });
+  const endLook = () => { looking = false; };
+  lookPad.addEventListener('pointerup', endLook);
+  lookPad.addEventListener('pointercancel', endLook);
 }
