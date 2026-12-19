@@ -326,7 +326,13 @@ if (typeof document !== 'undefined') {
   let repeatTimer = null;
   for (const btn of document.querySelectorAll('[data-move]')) {
     const [dx, dy] = btn.dataset.move.split(',').map(Number);
-    const step = () => { start(); tryMove(dx, dy); };
+    let lastStep = 0;
+    const step = () => {
+      const now = performance.now();
+      if (now - lastStep < 90) return; // pointer + touch both fire
+      lastStep = now;
+      start(); tryMove(dx, dy);
+    };
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       step();
