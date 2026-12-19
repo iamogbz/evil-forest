@@ -361,9 +361,9 @@ if (typeof document !== 'undefined') {
     if (screen === 'menu') drawIntro();
     else if (screen === 'exit') drawExit();
     else drawLevel();
-    showPanel('menu');
-  requestAnimationFrame(frame);
+    requestAnimationFrame(frame);
   }
+  showPanel('menu');
   requestAnimationFrame(frame);
 
   // ---------- input ----------
