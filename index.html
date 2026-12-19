@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" type="image/png" href="icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
-<link rel="stylesheet" href="style-v18.css">
+<link rel="stylesheet" href="style-v19.css">
 </head>
 <body>
 <main id="wrap">
@@ -49,6 +49,7 @@
       <button id="btn-resume" class="menu-btn primary">Resume</button>
       <button id="btn-pause-restart" class="menu-btn">Restart level</button>
       <button id="btn-pause-howto" class="menu-btn">How to play</button>
+      <button id="btn-pause-editor" class="menu-btn" hidden>Level editor</button>
       <button id="btn-quit" class="menu-btn">Main menu</button>
     </section>
 
@@ -57,6 +58,7 @@
       <button id="btn-next" class="menu-btn primary">Next level</button>
       <button id="btn-replay" class="menu-btn">Replay</button>
       <button id="btn-share-complete" class="menu-btn" hidden>Copy share link</button>
+      <button id="btn-complete-editor" class="menu-btn" hidden>Level editor</button>
       <button id="btn-complete-menu" class="menu-btn">Main menu</button>
     </section>
 
@@ -64,6 +66,7 @@
       <h2>The spirits have you</h2>
       <p>Nowhere left to move.</p>
       <button id="btn-retry" class="menu-btn primary">Try again</button>
+      <button id="btn-lose-editor" class="menu-btn" hidden>Level editor</button>
       <button id="btn-lose-menu" class="menu-btn">Main menu</button>
     </section>
     <section id="panel-exit" class="panel" hidden>
@@ -108,7 +111,7 @@
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 </script>
-<script src="levels-v18.js"></script>
-<script src="game-v18.js"></script>
+<script src="levels-v19.js"></script>
+<script src="game-v19.js"></script>
 </body>
 </html>

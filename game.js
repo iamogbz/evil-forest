@@ -149,6 +149,9 @@ if (typeof document !== 'undefined') {
     hud.hidden = !['playing', 'paused', 'revealed'].includes(screen);
     hudLevel.textContent = customCodes ? 'Custom level' : `Level ${levelIndex}`;
     document.getElementById('editor-bar').hidden = screen !== 'editor';
+    for (const id of ['btn-pause-editor', 'btn-complete-editor',
+                      'btn-lose-editor'])
+      document.getElementById(id).hidden = !customCodes;
     document.getElementById('controls').style.display =
       screen === 'editor' ? 'none' : '';
     const cont = document.getElementById('btn-continue');
@@ -625,15 +628,24 @@ if (typeof document !== 'undefined') {
     codes: [...l.codes], start: l.start, exit: l.exit,
     spirits: [...l.spirits],
   });
+  function syncEditorUrl() {
+    history.replaceState(null, '',
+      `${location.pathname}#editor=${encodeLevel(editor)}`);
+  }
   function openEditor() {
-    if (!editor) editor = customCodes ? cloneEditor(customCodes) : blankEditor();
+    if (customCodes) editor = cloneEditor(customCodes);
+    else if (!editor) editor = blankEditor();
     screen = 'editor';
+    syncEditorUrl();
     editorStatus.textContent = 'Paint the forest, place start, exit and spirits, then test or share.';
     showPanel(null);
   }
   on('btn-editor', openEditor);
   on('btn-editor-back', toMenu);
-  on('btn-editor-clear', () => { editor = blankEditor(); });
+  on('btn-editor-clear', () => { editor = blankEditor(); syncEditorUrl(); });
+  on('btn-pause-editor', openEditor);
+  on('btn-complete-editor', openEditor);
+  on('btn-lose-editor', openEditor);
   on('btn-editor-test', () => {
     if (!exitReachable(editor)) {
       editorStatus.textContent = 'The exit is not reachable from the start.';
@@ -685,10 +697,10 @@ if (typeof document !== 'undefined') {
   }
   canvas.addEventListener('pointerdown', (e) => {
     if (screen !== 'editor') return;
-    painting = true; paintAt(e, true);
+    painting = true; paintAt(e, true); syncEditorUrl();
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (screen === 'editor' && painting) paintAt(e, false);
+    if (screen === 'editor' && painting) { paintAt(e, false); syncEditorUrl(); }
   });
   addEventListener('pointerup', () => { painting = false; });
   function drawEditor() {
@@ -710,6 +722,12 @@ if (typeof document !== 'undefined') {
     ctx.textAlign = 'center';
     ctx.fillText('EXIT', (editor.exit % GRID) * TILE + TILE / 2,
       Math.floor(editor.exit / GRID) * TILE + TILE / 2 + 7);
+  }
+  // Editor state lives in the URL so a refresh loses nothing.
+  const editing = location.hash.match(/#editor=([A-Za-z0-9_-]+)/);
+  if (editing) {
+    const level = decodeLevel(editing[1]);
+    if (level) { editor = cloneEditor(level); openEditor(); }
   }
   // A shared level in the URL loads straight into play.
   const shared = location.hash.match(/#level=([A-Za-z0-9_-]+)/);
