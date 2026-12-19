@@ -474,14 +474,15 @@ if (typeof document !== 'undefined') {
   // canvas (or press any pad button) to start.
 
   // ---------- level editor + share links ----------
-  // A level is an 8x8 grid of base tiles (grass, tree, rock,
-  // barrier) with markers on top: one start, one exit, and any
-  // number of spirits. Markers sit on grass and never overlap
-  // each other. Packed into the URL fragment; no server.
-  const BASE_CODES = ['grass', 'tree', 'rock', 'empty'];
+  // A level is an 8x8 grid of base tiles (grass, path, tree,
+  // rock, barrier) with markers on top: one start, one exit,
+  // and any number of spirits. Markers exist only on grass or
+  // path and never overlap each other. Packed into the URL
+  // fragment; no server.
+  const BASE_CODES = ['grass', 'path', 'tree', 'rock', 'empty'];
   const TOOLS = [
-    ['grass', 'Grass'], ['tree', 'Tree'], ['rock', 'Rock'],
-    ['empty', 'Barrier'], ['spirit', 'Spirit'],
+    ['grass', 'Grass'], ['path', 'Path'], ['tree', 'Tree'],
+    ['rock', 'Rock'], ['empty', 'Barrier'], ['spirit', 'Spirit'],
     ['player', 'Start'], ['exit', 'Exit'],
   ];
   let editor = null; // { codes, start, exit, spirits: [indices] }
@@ -492,11 +493,17 @@ if (typeof document !== 'undefined') {
     start: 4 * GRID, exit: 4 * GRID + 7, spirits: [],
   });
   function encodeLevel(level) {
-    // 2 bits per base tile (16 bytes) + start + exit + spirit bitmap.
-    const bytes = new Uint8Array(26);
-    level.codes.forEach((c, i) => { bytes[i >> 2] |= c << ((i % 4) * 2); });
-    bytes[16] = level.start; bytes[17] = level.exit;
-    for (const i of level.spirits) bytes[18 + (i >> 3)] |= 1 << (i % 8);
+    // Version byte + 3 bits per base tile (24 bytes) + start +
+    // exit + spirit bitmap.
+    const bytes = new Uint8Array(35);
+    bytes[0] = 1;
+    level.codes.forEach((c, i) => {
+      const bit = i * 3, byte = 1 + (bit >> 3), shift = bit % 8;
+      bytes[byte] |= c << shift;
+      if (shift > 5) bytes[byte + 1] |= c >> (8 - shift);
+    });
+    bytes[25] = level.start; bytes[26] = level.exit;
+    for (const i of level.spirits) bytes[27 + (i >> 3)] |= 1 << (i % 8);
     return btoa(String.fromCharCode(...bytes))
       .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
@@ -504,16 +511,35 @@ if (typeof document !== 'undefined') {
     try {
       const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
       const raw = atob(b64 + '='.repeat((4 - b64.length % 4) % 4));
+      if (raw.length === 35 && raw.charCodeAt(0) === 1) {
+        const codes = [];
+        for (let i = 0; i < 64; i++) {
+          const bit = i * 3, byte = 1 + (bit >> 3), shift = bit % 8;
+          let c = raw.charCodeAt(byte) >> shift;
+          if (shift > 5) c |= raw.charCodeAt(byte + 1) << (8 - shift);
+          codes.push(c & 7);
+        }
+        const start = raw.charCodeAt(25), exit = raw.charCodeAt(26);
+        const spirits = [];
+        for (let i = 0; i < 64; i++)
+          if (raw.charCodeAt(27 + (i >> 3)) & (1 << (i % 8))) spirits.push(i);
+        if (start > 63 || exit > 63 || start === exit) return null;
+        if (spirits.includes(start) || spirits.includes(exit)) return null;
+        if (codes.some(c => c >= BASE_CODES.length)) return null;
+        if ([codes[start], codes[exit]].some(c => c > 1)) return null;
+        if (spirits.some(i => codes[i] > 1)) return null;
+        return { codes, start, exit, spirits };
+      }
       if (raw.length === 26) {
+        // Previous format: 2 bits per tile, no path.
         const codes = [];
         for (let i = 0; i < 64; i++)
-          codes.push((raw.charCodeAt(i >> 2) >> ((i % 4) * 2)) & 3);
+          codes.push([0, 2, 3, 4][(raw.charCodeAt(i >> 2) >> ((i % 4) * 2)) & 3]);
         const start = raw.charCodeAt(16), exit = raw.charCodeAt(17);
         if (start > 63 || exit > 63 || start === exit) return null;
         const spirits = [];
         for (let i = 0; i < 64; i++)
           if (raw.charCodeAt(18 + (i >> 3)) & (1 << (i % 8))) spirits.push(i);
-        if (spirits.includes(start) || spirits.includes(exit)) return null;
         return { codes, start, exit, spirits };
       }
       if (raw.length === 32 || raw.length === 34) {
@@ -531,7 +557,7 @@ if (typeof document !== 'undefined') {
         const spirits = [];
         const codes = old.map((c, i) => {
           if (c === 5 || c === 6) { spirits.push(i); return 0; }
-          return { 0: 3, 1: 0, 2: 0, 3: 1, 4: 2, 7: 0, 8: 0 }[c] ?? 0;
+          return { 0: 4, 1: 0, 2: 1, 3: 2, 4: 3, 7: 0, 8: 1 }[c] ?? 0;
         });
         return { codes, start, exit, spirits };
       }
@@ -564,7 +590,7 @@ if (typeof document !== 'undefined') {
         if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) continue;
         const j = ny * GRID + nx;
         if (seen.has(j)) continue;
-        if (level.codes[j] !== 0) continue; // only grass is walkable
+        if (level.codes[j] > 1) continue; // grass/path walkable
         seen.add(j); queue.push(j);
       }
     }
@@ -642,15 +668,17 @@ if (typeof document !== 'undefined') {
         editorStatus.textContent = 'Markers cannot overlap.';
         return;
       }
-      // Markers sit on grass; the tile underneath becomes grass.
-      editor.codes[i] = 0;
+      if (editor.codes[i] > 1) {
+        editorStatus.textContent = 'Markers can only sit on grass or path.';
+        return;
+      }
       if (editorTool === 'spirit') editor.spirits.push(i);
       else editor[editorTool === 'player' ? 'start' : 'exit'] = i;
       return;
     }
-    // Base tile: under a marker it must stay grass.
-    if (markerAt(i) && editorTool !== 'grass') {
-      editorStatus.textContent = 'Markers need grass underneath.';
+    // Base tile: under a marker it must stay grass or path.
+    if (markerAt(i) && !['grass', 'path'].includes(editorTool)) {
+      editorStatus.textContent = 'Markers need grass or path underneath.';
       return;
     }
     editor.codes[i] = BASE_CODES.indexOf(editorTool);
