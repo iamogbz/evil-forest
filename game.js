@@ -107,6 +107,7 @@ if (typeof document !== 'undefined') {
   let lookPoint = null; // canvas coords the player is looking toward
   let busyUntil = 0;
   let transitionAt = 0;
+  let outcome = null; // 'win' | 'lose' once revealed
   // Highest level reached; beating a level unlocks the next for
   // the level selector, remembered between visits.
   let unlocked = Math.min(LEVELS.length - 1,
@@ -133,7 +134,7 @@ if (typeof document !== 'undefined') {
   refreshLevelSelect();
 
   const panels = {};
-  for (const name of ['menu', 'howto', 'pause', 'complete', 'exit']) {
+  for (const name of ['menu', 'howto', 'pause', 'complete', 'lose', 'exit']) {
     panels[name] = document.getElementById(`panel-${name}`);
   }
   const hud = document.getElementById('hud');
@@ -175,6 +176,8 @@ if (typeof document !== 'undefined') {
   on('btn-next', () => loadLevel(levelIndex + 1));
   on('btn-replay', () => loadLevel(levelIndex));
   on('btn-complete-menu', toMenu);
+  on('btn-retry', () => loadLevel(levelIndex));
+  on('btn-lose-menu', toMenu);
   on('btn-again', () => { levelIndex = 0; loadLevel(0); });
   on('btn-exit-menu', toMenu);
 
@@ -218,6 +221,13 @@ if (typeof document !== 'undefined') {
     entity.x = toX; entity.y = toY;
   }
 
+  function trapped() {
+    return [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => {
+      const x = player.x + dx, y = player.y + dy;
+      return x < 0 || y < 0 || x >= GRID || y >= GRID || solidAt(x, y);
+    });
+  }
+
   function tryMove(dx, dy) {
     const now = performance.now();
     if (screen !== 'playing' || now < busyUntil || transitionAt) return;
@@ -243,7 +253,15 @@ if (typeof document !== 'undefined') {
     }
 
     if (moved && nx === exitTile.x && ny === exitTile.y) {
+      outcome = 'win';
       screen = 'revealed'; // spirits show their true form, then next level
+      transitionAt = now + NEXT_LEVEL_DELAY;
+      busyUntil = transitionAt;
+    } else if (trapped()) {
+      // No move on any side: spirits/obstacles (or the edge) box
+      // the player in. Reveal the spirits just like a win.
+      outcome = 'lose';
+      screen = 'revealed';
       transitionAt = now + NEXT_LEVEL_DELAY;
       busyUntil = transitionAt;
     }
@@ -271,6 +289,12 @@ if (typeof document !== 'undefined') {
     }
     if (transitionAt && now >= transitionAt) {
       transitionAt = 0;
+      if (outcome === 'lose') {
+        outcome = null;
+        screen = 'lose'; showPanel('lose');
+        return;
+      }
+      outcome = null;
       if (levelIndex + 1 > unlocked) {
         unlocked = Math.min(LEVELS.length - 1, levelIndex + 1);
         localStorage.setItem('evil-forest-unlocked', String(unlocked));

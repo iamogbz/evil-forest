@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" type="image/png" href="icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
-<link rel="stylesheet" href="style-v11.css">
+<link rel="stylesheet" href="style-v12.css">
 </head>
 <body>
 <main id="wrap">
@@ -58,6 +58,12 @@
       <button id="btn-complete-menu" class="menu-btn">Main menu</button>
     </section>
 
+    <section id="panel-lose" class="panel" hidden>
+      <h2>The spirits have you</h2>
+      <p>Nowhere left to move.</p>
+      <button id="btn-retry" class="primary">Try again</button>
+      <button id="btn-lose-menu">Main menu</button>
+    </section>
     <section id="panel-exit" class="panel" hidden>
       <h2>You made it out!</h2>
       <button id="btn-again" class="menu-btn primary">Play again</button>
@@ -89,7 +95,7 @@
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 </script>
-<script src="levels-v11.js"></script>
-<script src="game-v11.js"></script>
+<script src="levels-v12.js"></script>
+<script src="game-v12.js"></script>
 </body>
 </html>
