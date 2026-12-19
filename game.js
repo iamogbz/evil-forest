@@ -197,7 +197,8 @@ if (typeof document !== 'undefined') {
     for (const t of level.tiles) {
       if (t.player) {
         player = { x: t.x, y: t.y, rx: t.x, ry: t.y, anim: null };
-        if (t.kind === 'grass' || t.kind === 'path') ground.push(t);
+        // The base tile under the start marker is its own tile in
+        // the level data; do not paint over it.
       } else if (t.spirit) {
         spirits.push({ x: t.x, y: t.y, rx: t.x, ry: t.y, kind: t.kind, opacity: 0, anim: null });
       } else if (t.kind === 'rock' || t.kind === 'tree') {
@@ -406,7 +407,7 @@ if (typeof document !== 'undefined') {
     ctx.arc(cx, cy, 3.5 * TILE,
       lookAngle - DRAWN_CONE_HALF_ANGLE, lookAngle + DRAWN_CONE_HALF_ANGLE);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(255, 255, 190, 0.10)';
+    ctx.fillStyle = 'rgba(255, 255, 190, 0.18)';
     ctx.fill();
 
     for (const o of obstacles) {
@@ -572,7 +573,7 @@ if (typeof document !== 'undefined') {
     level.codes.forEach((c, i) => {
       const x = i % GRID, y = Math.floor(i / GRID);
       tiles.push({ x, y, kind: BASE_CODES[c], exit: i === level.exit });
-      if (i === level.start) tiles.push({ x, y, kind: 'grass', player: true });
+      if (i === level.start) tiles.push({ x, y, kind: BASE_CODES[c], player: true });
       if (level.spirits.includes(i))
         tiles.push({ x, y, kind: 'tree', spirit: true });
     });
