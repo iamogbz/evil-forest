@@ -23,7 +23,10 @@ No build step, no dependencies.
   spirit steps toward you whenever you move. Spirits are solid
   and never take your tile — the failure state is being boxed in.
   Reach the exit and they show their true form.
-- **Enter / tap** — start
+- **Menus** — Play, Continue (highest unlocked level), level
+  select and How to play on the main menu; pause with the HUD
+  button, Esc or P (resume, restart, how to play, main menu);
+  level-complete and game-complete screens between levels
 
 Four levels, extracted tile-for-tile from the original export's
 `data.json` (`levels.js`), with the original sprite sheet and font.

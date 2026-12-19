@@ -83,3 +83,51 @@ html, body {
 }
 .level-btn.current { background: #2c4a16; border-color: #d3f9bc; }
 .level-btn:disabled { opacity: 0.35; cursor: default; }
+
+/* Proper game shell: HUD, stage overlays and menus. */
+#hud {
+  display: flex; align-items: center; gap: 8px;
+  width: min(94vw, calc(100dvh - 300px), 512px);
+  font-size: 15px; letter-spacing: 1px;
+}
+#hud[hidden] { display: none; }
+.hud-spacer { flex: 1; }
+.hud-btn {
+  background: #16280c; color: #d3f9bc;
+  border: 2px solid #3d621f; border-radius: 8px;
+  width: 44px; height: 36px; font-size: 16px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#stage { position: relative; line-height: 0; }
+.panel {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 12px; padding: 24px; text-align: center;
+  background: rgba(5, 12, 2, 0.88);
+  line-height: 1.45;
+}
+.panel[hidden] { display: none; }
+.panel h1 {
+  font-family: "Pixeled", monospace; font-size: 34px;
+  margin: 0 0 10px; color: #d3f9bc; letter-spacing: 1px;
+}
+.panel h2 {
+  font-family: "Pixeled", monospace; font-size: 22px;
+  margin: 0 0 6px; color: #d3f9bc;
+}
+.panel p { margin: 0; max-width: 40ch; font-size: 14px; }
+.menu-btn {
+  background: #16280c; color: #d3f9bc;
+  border: 2px solid #3d621f; border-radius: 10px;
+  min-width: 210px; padding: 12px 20px;
+  font-family: monospace; font-size: 17px; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.menu-btn:active { background: #2c4a16; }
+.menu-btn.primary { background: #2c4a16; border-color: #d3f9bc; }
+.menu-label {
+  font-size: 12px; letter-spacing: 2px;
+  text-transform: uppercase; opacity: 0.75; margin-top: 6px;
+}
+#level-select { display: flex; gap: 8px; align-items: center; }

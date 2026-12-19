@@ -6,11 +6,66 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" type="image/png" href="icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <main id="wrap">
-  <canvas id="game" width="512" height="512" aria-label="Evil Forest game"></canvas>
+  <div id="hud" hidden>
+    <span id="hud-level">Level 0</span>
+    <span class="hud-spacer"></span>
+    <button id="btn-restart" class="hud-btn" aria-label="Restart level">&#8635;</button>
+    <button id="btn-pause" class="hud-btn" aria-label="Pause">&#10073;&#10073;</button>
+  </div>
+
+  <div id="stage">
+    <canvas id="game" width="512" height="512" aria-label="Evil Forest game"></canvas>
+
+    <section id="panel-menu" class="panel">
+      <h1>Evil Forest</h1>
+      <button id="btn-play" class="menu-btn primary">Play</button>
+      <button id="btn-continue" class="menu-btn" hidden>Continue</button>
+      <div class="menu-label">Levels</div>
+      <div id="level-select" aria-label="Level select"></div>
+      <button id="btn-howto" class="menu-btn">How to play</button>
+    </section>
+
+    <section id="panel-howto" class="panel" hidden>
+      <h2>How to play</h2>
+      <p>Find a way out of the forest. Don't let the spirits get you.</p>
+      <p>They move only when you move. They follow only when hidden.
+         They look like rocks or trees — not all the trees are spirit.</p>
+      <p><strong>Move</strong> with the arrow keys, WASD or the D-pad.
+         Grass and path are fine to walk on; trees, rocks and spirits block.</p>
+      <p><strong>Look</strong> with the mouse or the look pad. Rocks and trees
+         are only visible where you are looking, and a spirit you can see
+         stays frozen in its disguise.</p>
+      <p>Reach the exit to finish the level. If the spirits box you in,
+         restart from the pause menu.</p>
+      <button id="btn-howto-back" class="menu-btn primary">Back</button>
+    </section>
+
+    <section id="panel-pause" class="panel" hidden>
+      <h2>Paused</h2>
+      <button id="btn-resume" class="menu-btn primary">Resume</button>
+      <button id="btn-pause-restart" class="menu-btn">Restart level</button>
+      <button id="btn-pause-howto" class="menu-btn">How to play</button>
+      <button id="btn-quit" class="menu-btn">Main menu</button>
+    </section>
+
+    <section id="panel-complete" class="panel" hidden>
+      <h2 id="complete-title">Level complete</h2>
+      <button id="btn-next" class="menu-btn primary">Next level</button>
+      <button id="btn-replay" class="menu-btn">Replay</button>
+      <button id="btn-complete-menu" class="menu-btn">Main menu</button>
+    </section>
+
+    <section id="panel-exit" class="panel" hidden>
+      <h2>You made it out!</h2>
+      <button id="btn-again" class="menu-btn primary">Play again</button>
+      <button id="btn-exit-menu" class="menu-btn">Main menu</button>
+    </section>
+  </div>
+
   <div id="controls">
     <div class="cluster">
       <span class="cluster-label">Move</span>
@@ -28,12 +83,8 @@
       </div>
     </div>
   </div>
-  <div id="level-select" aria-label="Level select">
-    <span class="cluster-label">Level</span>
-  </div>
-  <p id="hint">Arrows / pad: move &nbsp;·&nbsp; Mouse / look pad: look</p>
 </main>
-<script src="levels.js?v=4"></script>
-<script src="game.js?v=4"></script>
+<script src="levels.js?v=5"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>

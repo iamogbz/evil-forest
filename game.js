@@ -96,7 +96,7 @@ if (typeof document !== 'undefined') {
   const sheet = new Image();
   sheet.src = 'images/element-sheet0.png';
 
-  let screen = 'intro'; // intro | playing | revealed | exit
+  let screen = 'menu'; // menu | playing | paused | revealed | complete | exit
   let levelIndex = 0;
   let ground = [];      // grass/path/empty tiles, always visible
   let obstacles = [];   // rock/tree tiles: {x,y,kind,opacity}
@@ -132,6 +132,49 @@ if (typeof document !== 'undefined') {
   }
   refreshLevelSelect();
 
+  const panels = {};
+  for (const name of ['menu', 'howto', 'pause', 'complete', 'exit']) {
+    panels[name] = document.getElementById(`panel-${name}`);
+  }
+  const hud = document.getElementById('hud');
+  const hudLevel = document.getElementById('hud-level');
+  let howtoReturn = 'menu';
+  function showPanel(name) {
+    for (const [key, el] of Object.entries(panels)) el.hidden = key !== name;
+    hud.hidden = !['playing', 'paused', 'revealed'].includes(screen);
+    hudLevel.textContent = `Level ${levelIndex}`;
+    const cont = document.getElementById('btn-continue');
+    cont.hidden = unlocked === 0;
+    cont.textContent = `Continue — Level ${unlocked}`;
+    refreshLevelSelect();
+  }
+  function toMenu() { screen = 'menu'; showPanel('menu'); }
+  function pauseGame() {
+    if (screen !== 'playing') return;
+    screen = 'paused'; showPanel('pause');
+  }
+  function resumeGame() {
+    if (screen !== 'paused') return;
+    screen = 'playing'; showPanel(null);
+  }
+  const on = (id, fn) => document.getElementById(id)
+    .addEventListener('click', fn);
+  on('btn-play', () => { levelIndex = 0; loadLevel(0); });
+  on('btn-continue', () => { levelIndex = unlocked; loadLevel(unlocked); });
+  on('btn-howto', () => { howtoReturn = 'menu'; showPanel('howto'); });
+  on('btn-pause-howto', () => { howtoReturn = 'pause'; showPanel('howto'); });
+  on('btn-howto-back', () => showPanel(howtoReturn));
+  on('btn-pause', pauseGame);
+  on('btn-resume', resumeGame);
+  on('btn-restart', () => loadLevel(levelIndex));
+  on('btn-pause-restart', () => loadLevel(levelIndex));
+  on('btn-quit', toMenu);
+  on('btn-next', () => loadLevel(levelIndex + 1));
+  on('btn-replay', () => loadLevel(levelIndex));
+  on('btn-complete-menu', toMenu);
+  on('btn-again', () => { levelIndex = 0; loadLevel(0); });
+  on('btn-exit-menu', toMenu);
+
   function loadLevel(index) {
     const level = LEVELS[index];
     ground = []; obstacles = []; spirits = [];
@@ -150,7 +193,7 @@ if (typeof document !== 'undefined') {
     screen = 'playing';
     busyUntil = 0;
     transitionAt = 0;
-    refreshLevelSelect();
+    showPanel(null);
   }
 
   const solidAt = (x, y, ignoreSpirit) =>
@@ -199,6 +242,7 @@ if (typeof document !== 'undefined') {
   }
 
   function update(now) {
+    if (screen === 'paused' || screen === 'menu') return;
     for (const e of [player, ...spirits]) {
       if (!e.anim) continue;
       const t = Math.min(1, (now - e.anim.start) / MOVE_MS);
@@ -223,8 +267,12 @@ if (typeof document !== 'undefined') {
         unlocked = Math.min(LEVELS.length - 1, levelIndex + 1);
         localStorage.setItem('evil-forest-unlocked', String(unlocked));
       }
-      if (levelIndex + 1 < LEVELS.length) loadLevel(++levelIndex);
-      else { screen = 'exit'; refreshLevelSelect(); }
+      if (levelIndex + 1 < LEVELS.length) {
+        screen = 'complete';
+        document.getElementById('complete-title').textContent =
+          `Level ${levelIndex} complete`;
+        showPanel('complete');
+      } else { screen = 'exit'; showPanel('exit'); }
     }
   }
 
@@ -263,9 +311,6 @@ if (typeof document !== 'undefined') {
     // player, rock, tree, spirit — as on the original intro
     ['player', 'rock', 'tree', 'spirit'].forEach((kind, i) =>
       drawSprite(kind, 0, 172 + i * 48, 368, 32));
-    ctx.strokeStyle = '#d3f9bc';
-    ctx.strokeRect(176, 452, 160, 40);
-    drawText(['ENTER'], 478, 16, '#d3f9bc');
   }
 
   function drawExit() {
@@ -310,19 +355,22 @@ if (typeof document !== 'undefined') {
 
   function frame(now) {
     update(now);
-    if (screen === 'intro') drawIntro();
+    if (screen === 'menu') drawIntro();
     else if (screen === 'exit') drawExit();
     else drawLevel();
-    requestAnimationFrame(frame);
+    showPanel('menu');
+  requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
 
   // ---------- input ----------
 
   function start() {
-    if (screen === 'intro' || screen === 'exit') {
-      levelIndex = 0;
-      loadLevel(0);
+    if (screen === 'menu') { levelIndex = unlocked; loadLevel(unlocked); }
+    else if (screen === 'exit') { levelIndex = 0; loadLevel(0); }
+    else if (screen === 'paused') resumeGame();
+    else if (screen === 'complete' && levelIndex + 1 < LEVELS.length) {
+      loadLevel(levelIndex + 1);
     }
   }
 
@@ -332,6 +380,11 @@ if (typeof document !== 'undefined') {
   };
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') { start(); return; }
+    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+      if (screen === 'playing') pauseGame();
+      else if (screen === 'paused') resumeGame();
+      return;
+    }
     const move = KEYS[e.key];
     if (move) { e.preventDefault(); tryMove(move[0], move[1]); }
   });
@@ -358,7 +411,7 @@ if (typeof document !== 'undefined') {
       const now = performance.now();
       if (now - lastStep < 90) return; // pointer + touch both fire
       lastStep = now;
-      start(); tryMove(dx, dy);
+      tryMove(dx, dy);
     };
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
