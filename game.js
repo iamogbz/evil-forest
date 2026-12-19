@@ -130,6 +130,7 @@ if (typeof document !== 'undefined') {
       btn.title = i > unlocked ? `Beat level ${i - 1} to unlock` : `Play level ${i}`;
     });
   }
+  refreshLevelSelect();
 
   function loadLevel(index) {
     const level = LEVELS[index];
