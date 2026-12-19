@@ -474,30 +474,29 @@ if (typeof document !== 'undefined') {
   // canvas (or press any pad button) to start.
 
   // ---------- level editor + share links ----------
-  // A level is an 8x8 grid of base tiles plus start and exit
-  // markers that sit on walkable tiles (grass/path); the markers
-  // never replace the tile under them. Packed at 4 bits per tile
-  // plus one byte per marker into the URL fragment. No server.
-  const TILE_CODES = ['empty', 'grass', 'path', 'tree', 'rock', 'spirit'];
+  // A level is an 8x8 grid of base tiles (grass, tree, rock,
+  // barrier) with markers on top: one start, one exit, and any
+  // number of spirits. Markers sit on grass and never overlap
+  // each other. Packed into the URL fragment; no server.
+  const BASE_CODES = ['grass', 'tree', 'rock', 'empty'];
   const TOOLS = [
-    ['grass', 'Grass'], ['path', 'Path'], ['empty', 'Barrier'],
-    ['tree', 'Tree'], ['rock', 'Rock'], ['spirit', 'Spirit'],
+    ['grass', 'Grass'], ['tree', 'Tree'], ['rock', 'Rock'],
+    ['empty', 'Barrier'], ['spirit', 'Spirit'],
     ['player', 'Start'], ['exit', 'Exit'],
   ];
-  let editor = null; // { codes, start, exit }
+  let editor = null; // { codes, start, exit, spirits: [indices] }
   let editorTool = 'tree';
   const editorStatus = document.getElementById('editor-status');
   const blankEditor = () => ({
-    codes: new Array(GRID * GRID).fill(TILE_CODES.indexOf('grass')),
-    start: 4 * GRID, exit: 4 * GRID + 7,
+    codes: new Array(GRID * GRID).fill(0),
+    start: 4 * GRID, exit: 4 * GRID + 7, spirits: [],
   });
   function encodeLevel(level) {
-    const bytes = new Uint8Array(34);
-    level.codes.forEach((c, i) => {
-      if (i % 2 === 0) bytes[i / 2] |= c << 4;
-      else bytes[(i - 1) / 2] |= c;
-    });
-    bytes[32] = level.start; bytes[33] = level.exit;
+    // 2 bits per base tile (16 bytes) + start + exit + spirit bitmap.
+    const bytes = new Uint8Array(26);
+    level.codes.forEach((c, i) => { bytes[i >> 2] |= c << ((i % 4) * 2); });
+    bytes[16] = level.start; bytes[17] = level.exit;
+    for (const i of level.spirits) bytes[18 + (i >> 3)] |= 1 << (i % 8);
     return btoa(String.fromCharCode(...bytes))
       .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
@@ -505,39 +504,48 @@ if (typeof document !== 'undefined') {
     try {
       const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
       const raw = atob(b64 + '='.repeat((4 - b64.length % 4) % 4));
-      if (raw.length !== 32 && raw.length !== 34) return null;
-      const codes = [];
-      for (let i = 0; i < 32; i++) {
-        codes.push(raw.charCodeAt(i) >> 4, raw.charCodeAt(i) & 15);
-      }
-      let start, exit;
-      if (raw.length === 34) {
-        start = raw.charCodeAt(32); exit = raw.charCodeAt(33);
+      if (raw.length === 26) {
+        const codes = [];
+        for (let i = 0; i < 64; i++)
+          codes.push((raw.charCodeAt(i >> 2) >> ((i % 4) * 2)) & 3);
+        const start = raw.charCodeAt(16), exit = raw.charCodeAt(17);
         if (start > 63 || exit > 63 || start === exit) return null;
-        if (codes.some(c => c >= TILE_CODES.length)) return null;
-      } else {
-        // Legacy links: start/exit were tile codes 7/8 in the grid,
-        // spirit-rock was code 6.
-        start = codes.indexOf(7); exit = codes.indexOf(8);
-        if (start < 0 || exit < 0) return null;
-        if (codes.filter(c => c === 7).length !== 1) return null;
-        if (codes.filter(c => c === 8).length !== 1) return null;
-        codes[start] = TILE_CODES.indexOf('grass');
-        codes[exit] = TILE_CODES.indexOf('path');
-        for (let i = 0; i < codes.length; i++)
-          if (codes[i] === 6) codes[i] = TILE_CODES.indexOf('spirit');
-        if (codes.some(c => c >= TILE_CODES.length)) return null;
+        const spirits = [];
+        for (let i = 0; i < 64; i++)
+          if (raw.charCodeAt(18 + (i >> 3)) & (1 << (i % 8))) spirits.push(i);
+        if (spirits.includes(start) || spirits.includes(exit)) return null;
+        return { codes, start, exit, spirits };
       }
-      return { codes, start, exit };
+      if (raw.length === 32 || raw.length === 34) {
+        // Legacy links: 4 bits per tile, path/spirit/start/exit as codes.
+        const old = [];
+        for (let i = 0; i < 32; i++)
+          old.push(raw.charCodeAt(i) >> 4, raw.charCodeAt(i) & 15);
+        let start, exit;
+        if (raw.length === 34) {
+          start = raw.charCodeAt(32); exit = raw.charCodeAt(33);
+        } else {
+          start = old.indexOf(7); exit = old.indexOf(8);
+          if (start < 0 || exit < 0) return null;
+        }
+        const spirits = [];
+        const codes = old.map((c, i) => {
+          if (c === 5 || c === 6) { spirits.push(i); return 0; }
+          return { 0: 3, 1: 0, 2: 0, 3: 1, 4: 2, 7: 0, 8: 0 }[c] ?? 0;
+        });
+        return { codes, start, exit, spirits };
+      }
+      return null;
     } catch { return null; }
   }
   function levelToTiles(level) {
     const tiles = [];
     level.codes.forEach((c, i) => {
-      const x = i % GRID, y = Math.floor(i / GRID), name = TILE_CODES[c];
-      if (name === 'spirit') tiles.push({ x, y, kind: 'tree', spirit: true });
-      else tiles.push({ x, y, kind: name, exit: i === level.exit });
-      if (i === level.start) tiles.push({ x, y, kind: name, player: true });
+      const x = i % GRID, y = Math.floor(i / GRID);
+      tiles.push({ x, y, kind: BASE_CODES[c], exit: i === level.exit });
+      if (i === level.start) tiles.push({ x, y, kind: 'grass', player: true });
+      if (level.spirits.includes(i))
+        tiles.push({ x, y, kind: 'tree', spirit: true });
     });
     return { name: 'Custom level', tiles };
   }
@@ -556,8 +564,7 @@ if (typeof document !== 'undefined') {
         if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) continue;
         const j = ny * GRID + nx;
         if (seen.has(j)) continue;
-        // Trees, rocks and barriers block; spirits move, so pass.
-        if ([0, 3, 4].includes(level.codes[j])) continue;
+        if (level.codes[j] !== 0) continue; // only grass is walkable
         seen.add(j); queue.push(j);
       }
     }
@@ -588,12 +595,14 @@ if (typeof document !== 'undefined') {
     });
     toolsEl.appendChild(btn);
   }
+  const cloneEditor = (l) => ({
+    codes: [...l.codes], start: l.start, exit: l.exit,
+    spirits: [...l.spirits],
+  });
   function openEditor() {
-    if (!editor) editor = customCodes
-      ? { codes: [...customCodes.codes], start: customCodes.start, exit: customCodes.exit }
-      : blankEditor();
+    if (!editor) editor = customCodes ? cloneEditor(customCodes) : blankEditor();
     screen = 'editor';
-    editorStatus.textContent = 'Paint tiles, place the start and exit markers, then test or share.';
+    editorStatus.textContent = 'Paint the forest, place start, exit and spirits, then test or share.';
     showPanel(null);
   }
   on('btn-editor', openEditor);
@@ -604,7 +613,7 @@ if (typeof document !== 'undefined') {
       editorStatus.textContent = 'The exit is not reachable from the start.';
       return;
     }
-    loadCustom({ codes: [...editor.codes], start: editor.start, exit: editor.exit });
+    loadCustom(cloneEditor(editor));
   });
   on('btn-editor-share', () => {
     if (!exitReachable(editor)) {
@@ -615,35 +624,43 @@ if (typeof document !== 'undefined') {
   });
   on('btn-share-complete', () => copyShare(customCodes, null));
   let painting = false;
-  function paintAt(e) {
+  const markerAt = (i) => i === editor.start || i === editor.exit ||
+    editor.spirits.includes(i);
+  function paintAt(e, isDown) {
     const r = canvas.getBoundingClientRect();
     const x = Math.floor((e.clientX - r.left) / r.width * GRID);
     const y = Math.floor((e.clientY - r.top) / r.height * GRID);
     if (x < 0 || y < 0 || x >= GRID || y >= GRID) return;
     const i = y * GRID + x;
-    if (editorTool === 'player' || editorTool === 'exit') {
-      // Markers sit on walkable tiles; the tile underneath stays.
-      // On an unwalkable tile it becomes grass so the marker is legal.
-      if (!['grass', 'path'].includes(TILE_CODES[editor.codes[i]]))
-        editor.codes[i] = TILE_CODES.indexOf('grass');
-      editor[editorTool === 'player' ? 'start' : 'exit'] = i;
+    if (editorTool === 'player' || editorTool === 'exit' ||
+        editorTool === 'spirit') {
+      if (editorTool === 'spirit' && editor.spirits.includes(i)) {
+        if (isDown) editor.spirits = editor.spirits.filter(j => j !== i);
+        return;
+      }
+      if (markerAt(i)) {
+        editorStatus.textContent = 'Markers cannot overlap.';
+        return;
+      }
+      // Markers sit on grass; the tile underneath becomes grass.
+      editor.codes[i] = 0;
+      if (editorTool === 'spirit') editor.spirits.push(i);
+      else editor[editorTool === 'player' ? 'start' : 'exit'] = i;
       return;
     }
-    // Painting a base tile under a marker keeps the marker, but a
-    // marker tile must stay walkable.
-    if ((i === editor.start || i === editor.exit) &&
-        !['grass', 'path'].includes(editorTool)) {
-      editorStatus.textContent = 'Start and exit markers need a walkable tile.';
+    // Base tile: under a marker it must stay grass.
+    if (markerAt(i) && editorTool !== 'grass') {
+      editorStatus.textContent = 'Markers need grass underneath.';
       return;
     }
-    editor.codes[i] = TILE_CODES.indexOf(editorTool);
+    editor.codes[i] = BASE_CODES.indexOf(editorTool);
   }
   canvas.addEventListener('pointerdown', (e) => {
     if (screen !== 'editor') return;
-    painting = true; paintAt(e);
+    painting = true; paintAt(e, true);
   });
   canvas.addEventListener('pointermove', (e) => {
-    if (screen === 'editor' && painting) paintAt(e);
+    if (screen === 'editor' && painting) paintAt(e, false);
   });
   addEventListener('pointerup', () => { painting = false; });
   function drawEditor() {
@@ -651,30 +668,26 @@ if (typeof document !== 'undefined') {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     editor.codes.forEach((c, i) => {
       const x = (i % GRID) * TILE, y = Math.floor(i / GRID) * TILE;
-      const name = TILE_CODES[c];
-      drawSprite(name === 'spirit' ? 'grass' : name, 0, x, y, TILE);
-      if (name === 'spirit') drawSprite('spirit', 0, x, y, TILE);
+      drawSprite(BASE_CODES[c], 0, x, y, TILE);
       ctx.strokeStyle = 'rgba(255,255,255,0.15)';
       ctx.strokeRect(x + 0.5, y + 0.5, TILE - 1, TILE - 1);
     });
-    const sx = (editor.start % GRID) * TILE;
-    const sy = Math.floor(editor.start / GRID) * TILE;
-    drawSprite('player', 0, sx, sy, TILE);
-    const ex = (editor.exit % GRID) * TILE;
-    const ey = Math.floor(editor.exit / GRID) * TILE;
+    for (const i of editor.spirits)
+      drawSprite('spirit', 0, (i % GRID) * TILE,
+        Math.floor(i / GRID) * TILE, TILE);
+    drawSprite('player', 0, (editor.start % GRID) * TILE,
+      Math.floor(editor.start / GRID) * TILE, TILE);
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 20px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('EXIT', ex + TILE / 2, ey + TILE / 2 + 7);
+    ctx.fillText('EXIT', (editor.exit % GRID) * TILE + TILE / 2,
+      Math.floor(editor.exit / GRID) * TILE + TILE / 2 + 7);
   }
   // A shared level in the URL loads straight into play.
   const shared = location.hash.match(/#level=([A-Za-z0-9_-]+)/);
   if (shared) {
     const level = decodeLevel(shared[1]);
-    if (level) {
-      editor = { codes: [...level.codes], start: level.start, exit: level.exit };
-      loadCustom(level);
-    }
+    if (level) { editor = cloneEditor(level); loadCustom(level); }
   }
 
   let repeatTimer = null;
