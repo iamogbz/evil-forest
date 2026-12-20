@@ -247,7 +247,15 @@ if (typeof document !== 'undefined') {
 
   function loadLevel(index) {
     levelIndex = index;
+    customCodes = null;
     loadLevelData(LEVELS[index]);
+    syncUrlToLevel();
+  }
+  // The URL always encodes the currently loaded level, so the
+  // share button (and a copied address bar) match what is playing.
+  function syncUrlToLevel() {
+    history.replaceState(null, '',
+      `${location.pathname}#level=${encodeLevel(currentLevelModel())}`);
   }
   function loadLevelData(level) {
     ground = []; obstacles = []; spirits = [];
@@ -1097,6 +1105,7 @@ if (typeof document !== 'undefined') {
   function loadCustom(level) {
     customCodes = level;
     loadLevelData(levelToTiles(level));
+    syncUrlToLevel();
   }
   function exitReachable(level) {
     const seen = new Set([level.start]), queue = [level.start];
