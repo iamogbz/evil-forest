@@ -46,11 +46,11 @@ function inCone(px, py, angle, tx, ty) {
   const dist = Math.hypot(dx, dy);
   if (dist < 0.75) return true; // your own tile and its immediate edge
   // Visible if even an edge of the tile touches the light.
-  if (dist > CONE_LENGTH + 0.71) return false;
+  if (dist > CONE_LENGTH + 0.45) return false;
   let diff = Math.atan2(dy, dx) - angle;
   while (diff > Math.PI) diff -= 2 * Math.PI;
   while (diff < -Math.PI) diff += 2 * Math.PI;
-  return Math.abs(diff) <= CONE_HALF_ANGLE + Math.atan2(0.71, dist);
+  return Math.abs(diff) <= CONE_HALF_ANGLE + Math.atan2(0.45, dist);
 }
 
 // One BFS step from (sx,sy) toward (tx,ty); blocked(x,y) marks solid tiles.
