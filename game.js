@@ -129,11 +129,11 @@ if (typeof document !== 'undefined') {
   let unlocked = Math.min(LEVELS.length - 1,
     Math.max(0, parseInt(localStorage.getItem('evil-forest-unlocked') || '0', 10) || 0));
   const levelSelect = document.getElementById('level-select');
-  const levelName = (i) => i === 0 ? 'Intro' : `Level ${i}`;
+  const levelName = (i) => `Level ${i + 1}`;
   const levelButtons = LEVELS.map((level, i) => {
     const btn = document.createElement('button');
     btn.className = 'level-btn';
-    btn.textContent = i === 0 ? 'Intro' : i;
+    btn.textContent = i + 1;
     btn.setAttribute('aria-label', `Play ${levelName(i)}`);
     btn.addEventListener('click', () => {
       if (i <= unlocked) { levelIndex = i; loadLevel(i); refreshLevelSelect(); }
