@@ -790,12 +790,6 @@ if (typeof document !== 'undefined') {
         screen === 'revealed' ? 1 : s.opacity);
     }
     drawExitPortal(exitTile.x * TILE, exitTile.y * TILE, TILE);
-    ctx.save();
-    ctx.translate((player.rx + 0.5) * TILE, (player.ry + 0.5) * TILE);
-    ctx.scale(1.18, 1.18);
-    ctx.translate(-TILE / 2, -TILE / 2);
-    drawPlayer(0, 0, TILE);
-    ctx.restore();
     // Vision cone, faintly lit.
     const cx = (player.rx + 0.5) * TILE, cy = (player.ry + 0.5) * TILE;
     ctx.beginPath();
@@ -822,6 +816,13 @@ if (typeof document !== 'undefined') {
     dark.addColorStop(1, 'rgba(3,10,5,0.52)');
     ctx.fillStyle = dark;
     ctx.fillRect(0, 0, VIEW, VIEW);
+    ctx.restore();
+    // Player above the cone and darkness.
+    ctx.save();
+    ctx.translate((player.rx + 0.5) * TILE, (player.ry + 0.5) * TILE);
+    ctx.scale(1.18, 1.18);
+    ctx.translate(-TILE / 2, -TILE / 2);
+    drawPlayer(0, 0, TILE);
     ctx.restore();
   }
 
