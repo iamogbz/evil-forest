@@ -402,8 +402,7 @@ if (typeof document !== 'undefined') {
     const u = size / 64;
     ctx.fillStyle = '#b99a68';
     ctx.fillRect(x, y, size, size);
-    ellipse(x + 32 * u, y + 32 * u, 31 * u, 27 * u, '#c7a873');
-    ellipse(x + 32 * u, y + 32 * u, 22 * u, 17 * u, 'rgba(216,190,140,0.5)');
+    ellipse(x + 32 * u, y + 32 * u, 30 * u, 25 * u, 'rgba(199,168,115,0.55)');
     const stones = [[24 + hash2(gx, gy) * 16, 20, 8, 5],
       [16 + hash2(gy, gx) * 10, 44, 7, 4.5],
       [42 + hash2(gx + 4, gy) * 10, 40, 7.5, 5]];
@@ -652,6 +651,8 @@ if (typeof document !== 'undefined') {
     const u = size / 64;
     const pulse = 0.5 + Math.sin(frameNow / 480) * 0.5;
     const cx = x + 32 * u, cy = y + 32 * u;
+    ellipse(cx, y + 55 * u, 17 * u, 5 * u, 'rgba(0,0,0,0.35)');
+    ellipse(cx, y + 53 * u, 13 * u, 3.6 * u, 'rgba(120,255,190,0.4)');
     const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 34 * u);
     glow.addColorStop(0, `rgba(150,255,205,${0.5 + pulse * 0.25})`);
     glow.addColorStop(1, 'rgba(150,255,205,0)');
@@ -696,8 +697,8 @@ if (typeof document !== 'undefined') {
     }
     drawRock(TILE * 0.4, VIEW - TILE * 1.1, TILE, 0, 7);
     drawRock(VIEW - TILE * 1.4, VIEW - TILE * 1.1, TILE, 7, 7);
-    drawSprite('player', 0, VIEW / 2 - TILE * 0.9, VIEW - TILE * 1.25, TILE);
-    drawSpirit(VIEW / 2 + TILE * 0.15, VIEW - TILE * 1.35, TILE, 0.92);
+    drawSprite('player', 0, TILE * 0.35, VIEW - TILE * 1.25, TILE);
+    drawSpirit(VIEW - TILE * 1.35, VIEW - TILE * 1.35, TILE, 0.92);
     for (let i = 0; i < 18; i++) {
       const fx = (hash2(i, 5) * VIEW + Math.sin(frameNow / 1500 + i) * 18 + VIEW) % VIEW;
       const fy = (hash2(9, i) * VIEW + Math.cos(frameNow / 1800 + i * 1.3) * 14 + VIEW) % VIEW;
@@ -791,6 +792,8 @@ if (typeof document !== 'undefined') {
     else if (screen === 'menu') drawIntro();
     else if (screen === 'exit') drawExit();
     else drawLevel();
+    const needle = document.getElementById('look-needle');
+    if (needle) needle.style.transform = `rotate(${lookAngle}rad)`;
     requestAnimationFrame(frame);
   }
   showPanel('menu');
