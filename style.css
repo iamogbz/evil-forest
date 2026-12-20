@@ -240,3 +240,10 @@ body { font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
   min-width: 120px; z-index: 5;
 }
 #btn-view-back[hidden] { display: none; }
+
+.daily-btn {
+  font-size: 3em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
