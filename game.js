@@ -400,17 +400,18 @@ if (typeof document !== 'undefined') {
   }
   function drawPath(x, y, size, gx, gy) {
     const u = size / 64;
-    ctx.fillStyle = '#d9b878';
+    ctx.fillStyle = '#b99a68';
     ctx.fillRect(x, y, size, size);
-    ellipse(x + 32 * u, y + 32 * u, 30 * u, 24 * u, '#e6c98c');
+    ellipse(x + 32 * u, y + 32 * u, 31 * u, 27 * u, '#c7a873');
+    ellipse(x + 32 * u, y + 32 * u, 22 * u, 17 * u, 'rgba(216,190,140,0.5)');
     const stones = [[24 + hash2(gx, gy) * 16, 20, 8, 5],
       [16 + hash2(gy, gx) * 10, 44, 7, 4.5],
       [42 + hash2(gx + 4, gy) * 10, 40, 7.5, 5]];
     for (const [sx, sy, rx, ry] of stones) {
       const jx = (hash2(gx + sx, gy) - 0.5) * 5, jy = (hash2(gy + sy, gx) - 0.5) * 4;
       ellipse(x + (sx + jx) * u, y + (sy + jy + 2) * u, rx * u, ry * u, 'rgba(0,0,0,0.18)');
-      ellipse(x + (sx + jx) * u, y + (sy + jy) * u, rx * u, ry * u, '#c9b18c');
-      ellipse(x + (sx + jx - 4) * u, y + (sy + jy - 3) * u, rx * 0.55 * u, ry * 0.5 * u, '#e2cda3');
+      ellipse(x + (sx + jx) * u, y + (sy + jy) * u, rx * 0.8 * u, ry * 0.8 * u, '#a98f66');
+      ellipse(x + (sx + jx - 4) * u, y + (sy + jy - 3) * u, rx * 0.45 * u, ry * 0.4 * u, '#cbb086');
     }
   }
   function drawBarrier(x, y, size, gx, gy) {
@@ -575,9 +576,9 @@ if (typeof document !== 'undefined') {
     const bob = moving
       ? Math.abs(Math.sin(frameNow / 70)) * -4 * u
       : Math.sin(frameNow / 650) * 1.4 * u;
-    const lean = moving ? Math.sin(frameNow / 70) * 0.06 : 0;
-    const lookX = Math.cos(lookAngle) * 2.4 * u;
-    const lookY = Math.sin(lookAngle) * 1.6 * u;
+    const lean = (moving ? Math.sin(frameNow / 70) * 0.06 : 0) + Math.cos(lookAngle) * 0.07;
+    const lookX = Math.cos(lookAngle) * 4.6 * u;
+    const lookY = Math.sin(lookAngle) * 2.6 * u;
     const blink = (frameNow % 3400) > 3250;
     ellipse(x + 32 * u, y + 56 * u, 16 * u, 5 * u, 'rgba(0,0,0,0.32)');
     ctx.save();
@@ -628,8 +629,15 @@ if (typeof document !== 'undefined') {
     ctx.strokeStyle = '#8a4b2a'; ctx.lineWidth = 1.8 * u; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.arc(x + 32 * u + lookX, y + 29 * u + bob + lookY,
       3.4 * u, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
-    // lantern glow in hand
-    const lx = x + 49 * u, ly = y + 42 * u + bob;
+    // arm reaching toward the look direction, lantern in hand
+    const lx = x + (32 + Math.cos(lookAngle) * 19) * u;
+    const ly = y + (40 + Math.sin(lookAngle) * 7) * u + bob;
+    ctx.strokeStyle = '#b63a1f'; ctx.lineWidth = 6 * u; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x + 32 * u, y + 38 * u + bob);
+    ctx.lineTo(lx, ly);
+    ctx.stroke();
+    ellipse(lx, ly, 3.4 * u, 3.4 * u, '#ffd9b3');
     const glow = ctx.createRadialGradient(lx, ly, 1, lx, ly, 17 * u);
     glow.addColorStop(0, 'rgba(255,214,120,0.55)');
     glow.addColorStop(1, 'rgba(255,214,120,0)');
@@ -678,26 +686,25 @@ if (typeof document !== 'undefined') {
   }
 
   function drawIntro() {
-    ctx.fillStyle = '#e8f5e0';
-    ctx.fillRect(0, 0, VIEW, 288);
-    drawText([
-      'Find a way out of the forest',
-      'Dont let the spirits get you',
-      '',
-      'They move only when you move',
-      'They follow only when hidden',
-      '',
-      'They look like rock or trees',
-      'Not all the trees are spirit',
-      '',
-      'So look around before moving',
-      'And hope you see them before',
-    ], 36, 15, '#000', 1.55);
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 288, VIEW, VIEW - 288);
-    // player, rock, tree, spirit — as on the original intro
-    ['player', 'rock', 'tree', 'spirit'].forEach((kind, i) =>
-      drawSprite(kind, 0, 172 + i * 48, 368, 32));
+    // Forest backdrop behind the menu panel.
+    for (let gy = 0; gy < GRID; gy++)
+      for (let gx = 0; gx < GRID; gx++)
+        drawGrass(gx * TILE, gy * TILE, TILE, gx, gy);
+    for (let gx = 0; gx < GRID; gx++) {
+      drawTree(gx * TILE, -TILE * 0.35, TILE, gx, 0);
+      if (gx % 2 === 0) drawTree(gx * TILE, VIEW - TILE * 1.05, TILE, gx, 7);
+    }
+    drawRock(TILE * 0.4, VIEW - TILE * 1.1, TILE, 0, 7);
+    drawRock(VIEW - TILE * 1.4, VIEW - TILE * 1.1, TILE, 7, 7);
+    drawSprite('player', 0, VIEW / 2 - TILE * 0.9, VIEW - TILE * 1.25, TILE);
+    drawSpirit(VIEW / 2 + TILE * 0.15, VIEW - TILE * 1.35, TILE, 0.92);
+    for (let i = 0; i < 18; i++) {
+      const fx = (hash2(i, 5) * VIEW + Math.sin(frameNow / 1500 + i) * 18 + VIEW) % VIEW;
+      const fy = (hash2(9, i) * VIEW + Math.cos(frameNow / 1800 + i * 1.3) * 14 + VIEW) % VIEW;
+      ellipse(fx, fy, 2.2, 2.2, 'rgba(255,236,150,0.6)');
+    }
+    ctx.fillStyle = 'rgba(3,10,5,0.45)';
+    ctx.fillRect(0, 0, VIEW, VIEW);
   }
 
   function drawExit() {
@@ -747,6 +754,21 @@ if (typeof document !== 'undefined') {
     coneGrad.addColorStop(1, 'rgba(255, 240, 180, 0.05)');
     ctx.fillStyle = coneGrad;
     ctx.fill();
+    // darkness outside the cone, so unseen things fade into night
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, VIEW, VIEW);
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, 3.6 * TILE,
+      lookAngle + DRAWN_CONE_HALF_ANGLE, lookAngle - DRAWN_CONE_HALF_ANGLE, true);
+    ctx.closePath();
+    ctx.clip('evenodd');
+    const dark = ctx.createRadialGradient(cx, cy, TILE * 0.8, cx, cy, TILE * 5);
+    dark.addColorStop(0, 'rgba(3,10,5,0.18)');
+    dark.addColorStop(1, 'rgba(3,10,5,0.52)');
+    ctx.fillStyle = dark;
+    ctx.fillRect(0, 0, VIEW, VIEW);
+    ctx.restore();
     // fireflies
     for (let i = 0; i < 14; i++) {
       const fx = (hash2(i, 3) * VIEW + Math.sin(frameNow / 1600 + i * 2.1) * 22 + VIEW) % VIEW;

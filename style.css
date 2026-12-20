@@ -51,6 +51,7 @@ html, body {
 .pad-btn.right { grid-area: 2 / 3; }
 .pad-btn.down { grid-area: 3 / 2; }
 #look-pad {
+  background-image: conic-gradient(from -1deg, rgba(211,249,188,0.55) 0 2deg, transparent 2deg 88deg, rgba(211,249,188,0.55) 88deg 90deg, transparent 90deg 178deg, rgba(211,249,188,0.55) 178deg 180deg, transparent 180deg 268deg, rgba(211,249,188,0.55) 268deg 270deg, transparent 270deg);
   position: relative; width: 146px; height: 146px; flex: none;
   border: 2px solid #3d621f; border-radius: 50%;
   background: radial-gradient(circle, #16280c 0 58%, #0f1f08 59% 100%);
@@ -104,7 +105,7 @@ html, body {
   display: flex; flex-direction: column;
   align-items: center; justify-content: safe center;
   gap: 9px; padding: 16px; overflow-y: auto; text-align: center;
-  background: #050c02;
+  background: rgba(5, 14, 4, 0.86);
   line-height: 1.45;
 }
 .panel[hidden] { display: none; }
