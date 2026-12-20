@@ -199,6 +199,18 @@ if (typeof document !== 'undefined') {
   on('btn-next', () => loadLevel(levelIndex + 1));
   on('btn-replay', () => customCodes ? loadCustom(customCodes) : loadLevel(levelIndex));
   on('btn-complete-menu', toMenu);
+  let viewReturn = 'complete';
+  const viewLevel = (from) => () => {
+    viewReturn = from; screen = 'revealed'; showPanel(null);
+    document.getElementById('btn-view-back').hidden = false;
+  };
+  on('btn-view-complete', viewLevel('complete'));
+  on('btn-view-lose', viewLevel('lose'));
+  on('btn-view-exit', viewLevel('exit'));
+  on('btn-view-back', () => {
+    document.getElementById('btn-view-back').hidden = true;
+    screen = viewReturn; showPanel(viewReturn);
+  });
   on('btn-retry', () => customCodes ? loadCustom(customCodes) : loadLevel(levelIndex));
   on('btn-lose-menu', toMenu);
   on('btn-again', () => { levelIndex = 0; loadLevel(0); });
@@ -357,7 +369,7 @@ if (typeof document !== 'undefined') {
       if (levelIndex + 1 < LEVELS.length) {
         screen = 'complete';
         document.getElementById('complete-title').textContent =
-          `Level ${levelIndex} complete`;
+          `${levelName(levelIndex)} complete`;
         showPanel('complete');
       } else { screen = 'exit'; showPanel('exit'); }
     }
