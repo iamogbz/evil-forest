@@ -1227,13 +1227,14 @@ if (typeof document !== 'undefined') {
   let ambient = null;
   function startAmbient() {
     if (ambient || muted || typeof SOUND_SRC === 'undefined') return;
-    ambient = [['wind', 0.10], ['rain', 0.06]].map(([name, vol]) => {
+    ambient = [['wind', 0.45], ['rain', 0.30]].map(([name, vol]) => {
       const a = new Audio(SOUND_SRC[name]);
       a.loop = true; a.volume = vol; a.play().catch(() => {});
       return a;
     });
   }
-  addEventListener('pointerdown', startAmbient, { once: false });
+  addEventListener('pointerdown', startAmbient);
+  addEventListener('click', startAmbient);
   addEventListener('keydown', startAmbient);
   on('btn-mute', () => {
     muted = !muted;
