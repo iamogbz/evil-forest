@@ -149,6 +149,24 @@ if (typeof document !== 'undefined') {
     });
   }
   // Random level generator, beside Level 4: a fresh level every click.
+  const dailyBtn = document.createElement('button');
+  dailyBtn.className = 'level-btn daily-btn';
+  dailyBtn.textContent = '\u2600';
+  dailyBtn.title = "Play today's daily level";
+  dailyBtn.setAttribute('aria-label', "Play today's daily level");
+  dailyBtn.addEventListener('click', () => {
+    const d = new Date();
+    let seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+    const rand = () => { // mulberry32, seeded by the day
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+    editor = generateRandomLevel(rand);
+    loadCustom(cloneEditor(editor));
+  });
+  levelSelect.appendChild(dailyBtn);
   const randomBtn = document.createElement('button');
   randomBtn.className = 'level-btn random-btn';
   randomBtn.textContent = '?';
@@ -1029,13 +1047,13 @@ if (typeof document !== 'undefined') {
   // Random level in the editor's own model: carve a winding path
   // from a left-edge start to a right-edge exit, scatter trees and
   // rocks off the path, hide spirits in the surroundings.
-  function generateRandomLevel() {
+  function generateRandomLevel(rand = Math.random) {
     const G = GRID, codes = new Array(G * G).fill(0); // grass
-    const startY = Math.floor(Math.random() * G);
+    const startY = Math.floor(rand() * G);
     let x = 0, y = startY;
     const path = new Set([y * G]);
     while (x < G - 1) {
-      const r = Math.random();
+      const r = rand();
       if (r < 0.55) x++;
       else if (r < 0.775 && y > 0) y--;
       else if (y < G - 1) y++;
@@ -1046,7 +1064,7 @@ if (typeof document !== 'undefined') {
     for (const i of path) codes[i] = 1; // path
     for (let i = 0; i < G * G; i++) {
       if (path.has(i)) continue;
-      const r = Math.random();
+      const r = rand();
       if (r < 0.34) codes[i] = 2;       // tree
       else if (r < 0.46) codes[i] = 3;  // rock
     }
@@ -1061,7 +1079,7 @@ if (typeof document !== 'undefined') {
     }
     const spirits = [];
     while (spirits.length < 3 && spots.length) {
-      spirits.push(spots.splice(Math.floor(Math.random() * spots.length), 1)[0]);
+      spirits.push(spots.splice(Math.floor(rand() * spots.length), 1)[0]);
     }
     return { codes, start, exit, spirits };
   }
@@ -1148,6 +1166,28 @@ if (typeof document !== 'undefined') {
     copyShare(editor, editorStatus);
   });
   on('btn-share-complete', () => copyShare(customCodes, null));
+  // Any level can be encoded and shared, campaign included.
+  function currentLevelModel() {
+    if (customCodes) return customCodes;
+    const codes = new Array(GRID * GRID).fill(0);
+    let start = 0, exit = GRID * GRID - 1;
+    const spirits = [];
+    for (const t of LEVELS[levelIndex].tiles) {
+      const i = t.y * GRID + t.x;
+      if (t.spirit) { codes[i] = 0; spirits.push(i); continue; }
+      codes[i] = Math.max(0, BASE_CODES.indexOf(t.kind));
+      if (t.player) start = i;
+      if (t.exit) exit = i;
+    }
+    return { codes, start, exit, spirits };
+  }
+  on('btn-share', async () => {
+    const btn = document.getElementById('btn-share');
+    await copyShare(currentLevelModel(), null);
+    const old = btn.textContent;
+    btn.textContent = '\u2713';
+    setTimeout(() => { btn.textContent = old; }, 1500);
+  });
   let painting = false;
   let strokeTiles = new Set();
   const markerAt = (i) => i === editor.start || i === editor.exit ||
