@@ -1195,16 +1195,22 @@ if (typeof document !== 'undefined') {
   // Any level can be encoded and shared, campaign included.
   function currentLevelModel() {
     if (customCodes) return customCodes;
-    const codes = new Array(GRID * GRID).fill(0);
+    // Campaign levels are not all a full 8x8: tiles may sit outside
+    // the grid (border scenery) and some grid tiles may be absent.
+    // Encode into the 8x8 model with barriers where a tile is absent
+    // and border tiles dropped, so every level round-trips.
+    const codes = new Array(GRID * GRID).fill(BASE_CODES.indexOf('empty'));
     let start = 0, exit = GRID * GRID - 1;
     const spirits = [];
     for (const t of LEVELS[levelIndex].tiles) {
+      if (t.x < 0 || t.y < 0 || t.x >= GRID || t.y >= GRID) continue;
       const i = t.y * GRID + t.x;
       if (t.spirit) { codes[i] = 0; spirits.push(i); continue; }
+      if (t.player) { start = i; continue; }
       codes[i] = Math.max(0, BASE_CODES.indexOf(t.kind));
-      if (t.player) start = i;
       if (t.exit) exit = i;
     }
+    if (codes[start] > 1) codes[start] = 0; // start sits on walkable ground
     return { codes, start, exit, spirits };
   }
   document.querySelectorAll('button').forEach(b =>
