@@ -1099,6 +1099,7 @@ if (typeof document !== 'undefined') {
   });
   on('btn-share-complete', () => copyShare(customCodes, null));
   let painting = false;
+  let strokeTiles = new Set();
   const markerAt = (i) => i === editor.start || i === editor.exit ||
     editor.spirits.includes(i);
   function paintAt(e, isDown) {
@@ -1107,6 +1108,8 @@ if (typeof document !== 'undefined') {
     const y = Math.floor((e.clientY - r.top) / r.height * GRID);
     if (x < 0 || y < 0 || x >= GRID || y >= GRID) return;
     const i = y * GRID + x;
+    if (strokeTiles.has(i)) return; // one action per tile per stroke
+    strokeTiles.add(i);
     if (editorTool === 'player' || editorTool === 'exit' ||
         editorTool === 'spirit') {
       if (editorTool === 'spirit' && editor.spirits.includes(i)) {
@@ -1130,11 +1133,15 @@ if (typeof document !== 'undefined') {
       editorStatus.textContent = 'Markers need grass or path underneath.';
       return;
     }
-    editor.codes[i] = BASE_CODES.indexOf(editorTool);
+    // Clicking a tile with its own item selected removes it (to grass).
+    editor.codes[i] = editor.codes[i] === BASE_CODES.indexOf(editorTool)
+      && editorTool !== 'grass'
+      ? BASE_CODES.indexOf('grass')
+      : BASE_CODES.indexOf(editorTool);
   }
   canvas.addEventListener('pointerdown', (e) => {
     if (screen !== 'editor') return;
-    painting = true; paintAt(e, true); syncEditorUrl();
+    painting = true; strokeTiles = new Set(); paintAt(e, true); syncEditorUrl();
   });
   canvas.addEventListener('pointermove', (e) => {
     if (screen === 'editor' && painting) { paintAt(e, false); syncEditorUrl(); }
