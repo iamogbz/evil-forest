@@ -6,13 +6,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" type="image/png" href="icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
-<link rel="stylesheet" href="style.css?v=55">
+<link rel="stylesheet" href="style.css?v=56">
 </head>
 <body>
 <main id="wrap">
   <div id="hud" hidden>
     <span id="hud-level">Level 1</span>
     <span class="hud-spacer"></span>
+    <button id="btn-mute" class="hud-btn" aria-label="Toggle sound" title="Toggle sound">&#128266;</button>
     <button id="btn-share" class="hud-btn" aria-label="Share this level" title="Share this level">&#128279;</button>
     <button id="btn-restart" class="hud-btn" aria-label="Restart level">&#8635;</button>
     <button id="btn-pause" class="hud-btn" aria-label="Pause">&#10073;&#10073;</button>
@@ -116,7 +117,8 @@
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 </script>
-<script src="levels.js?v=55"></script>
-<script src="game.js?v=55"></script>
+<script src="levels.js?v=56"></script>
+  <script src="sounds.js?v=56"></script>
+<script src="game.js?v=56"></script>
 </body>
 </html>

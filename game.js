@@ -309,6 +309,16 @@ if (typeof document !== 'undefined') {
     });
   }
 
+  // Pack sounds; muted state remembered. Audio unlocks on first input.
+  let muted = localStorage.getItem('evil-forest-muted') === '1';
+  const soundCache = {};
+  function playSound(name, vol = 0.5) {
+    if (muted || typeof SOUND_SRC === 'undefined') return;
+    try {
+      const a = soundCache[name] || (soundCache[name] = new Audio(SOUND_SRC[name]));
+      a.volume = vol; a.currentTime = 0; a.play().catch(() => {});
+    } catch {}
+  }
   function tryMove(dx, dy) {
     const now = performance.now();
     if (screen !== 'playing' || now < busyUntil || transitionAt) return;
@@ -318,7 +328,8 @@ if (typeof document !== 'undefined') {
     // a turn for the spirits.
     const moved = nx >= 0 && ny >= 0 && nx < GRID && ny < GRID &&
       !solidAt(nx, ny);
-    if (moved) animate(player, nx, ny, now);
+    if (moved) { animate(player, nx, ny, now); playSound('step', 0.35); }
+    else playSound('blocked', 0.3);
     busyUntil = now + MOVE_MS;
 
     // Spirits move only when you move, and follow only when hidden.
@@ -339,14 +350,14 @@ if (typeof document !== 'undefined') {
     }
 
     if (moved && nx === exitTile.x && ny === exitTile.y) {
-      outcome = 'win';
+      outcome = 'win'; playSound('win', 0.6);
       screen = 'revealed'; // spirits show their true form, then next level
       transitionAt = now + NEXT_LEVEL_DELAY;
       busyUntil = transitionAt;
     } else if (trapped()) {
       // No move on any side: spirits/obstacles (or the edge) box
       // the player in. Reveal the spirits just like a win.
-      outcome = 'lose';
+      outcome = 'lose'; playSound('lose', 0.6);
       screen = 'revealed';
       transitionAt = now + NEXT_LEVEL_DELAY;
       busyUntil = transitionAt;
@@ -1181,6 +1192,14 @@ if (typeof document !== 'undefined') {
     }
     return { codes, start, exit, spirits };
   }
+  document.querySelectorAll('button').forEach(b =>
+    b.addEventListener('click', () => playSound('click', 0.25)));
+  on('btn-mute', () => {
+    muted = !muted;
+    localStorage.setItem('evil-forest-muted', muted ? '1' : '0');
+    document.getElementById('btn-mute').textContent = muted ? '\u{1F507}' : '\u{1F50A}';
+  });
+  if (muted) document.getElementById('btn-mute').textContent = '\u{1F507}';
   on('btn-share', async () => {
     const btn = document.getElementById('btn-share');
     await copyShare(currentLevelModel(), null);
