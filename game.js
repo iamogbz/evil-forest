@@ -387,7 +387,7 @@ if (typeof document !== 'undefined') {
     if (!img.complete || !img.naturalWidth) return false;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.globalAlpha = opacity;
+    ctx.globalAlpha = opacity * 0.55;
     const w = size * scale, h = size * scale;
     ctx.drawImage(img, x + (size - w) / 2, y + (size - h) / 2, w, h);
     ctx.restore();
@@ -722,7 +722,6 @@ if (typeof document !== 'undefined') {
     glow.addColorStop(1, 'rgba(170,255,210,0)');
     ctx.fillStyle = glow;
     ctx.beginPath(); ctx.arc(cx, cy, size * 0.62, 0, Math.PI * 2); ctx.fill();
-    drawShadow(x, y, size, 0.8);
     const eimg = px.exit[Math.floor(frameNow / 240) % px.exit.length];
     if (eimg.complete && eimg.naturalWidth) {
       ctx.save(); ctx.imageSmoothingEnabled = false;
@@ -733,10 +732,10 @@ if (typeof document !== 'undefined') {
   function drawShadow(x, y, size, scale = 1, opacity = 1) {
     const img = px.shadow[0];
     if (!img.complete || !img.naturalWidth) return;
-    const w = size * 0.98 * scale, h = w * 7 / 12;
+    const w = size * 0.62 * scale, h = w * 7 / 12;
     ctx.save(); ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = opacity;
-    ctx.drawImage(img, x + (size - w) / 2, y + size * 0.84 - h / 2, w, h);
+    ctx.drawImage(img, x + (size - w) / 2, y + size * 0.80 - h / 2, w, h);
     ctx.restore();
   }
   function drawSprite(kind, frame, x, y, size, opacity = 1) {
