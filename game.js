@@ -1116,20 +1116,29 @@ if (typeof document !== 'undefined') {
         if (isDown) editor.spirits = editor.spirits.filter(j => j !== i);
         return;
       }
-      if (markerAt(i)) {
-        editorStatus.textContent = 'Markers cannot overlap.';
-        return;
+      // Same-space replacement: a marker replaces a spirit, and
+      // sits on grass where it replaces an unwalkable base tile.
+      if (editor.spirits.includes(i))
+        editor.spirits = editor.spirits.filter(j => j !== i);
+      else if (editorTool === 'spirit' && (i === editor.start || i === editor.exit)) {
+        // Spirit takes the tile; start/exit moves to nearest free ground.
+        const key = i === editor.start ? 'start' : 'exit';
+        const free = editor.codes.findIndex((c, j) =>
+          c <= 1 && !markerAt(j));
+        if (free < 0) { editorStatus.textContent = 'No free ground.'; return; }
+        editor[key] = free;
       }
-      if (editor.codes[i] > 1) {
-        editorStatus.textContent = 'Markers can only sit on grass or path.';
-        return;
-      }
+      if (editor.codes[i] > 1) editor.codes[i] = BASE_CODES.indexOf('grass');
       if (editorTool === 'spirit') editor.spirits.push(i);
       else editor[editorTool === 'player' ? 'start' : 'exit'] = i;
       return;
     }
-    // Base tile: under a marker it must stay grass or path.
-    if (markerAt(i) && !['grass', 'path'].includes(editorTool)) {
+    // Base tile replaces a spirit occupying the same space; under
+    // start/exit it must stay grass or path.
+    if (editor.spirits.includes(i) && !['grass', 'path'].includes(editorTool))
+      editor.spirits = editor.spirits.filter(j => j !== i);
+    if ((i === editor.start || i === editor.exit) &&
+        !['grass', 'path'].includes(editorTool)) {
       editorStatus.textContent = 'Markers need grass or path underneath.';
       return;
     }
