@@ -618,12 +618,12 @@ if (typeof document !== 'undefined') {
     ctx.fill();
     ctx.globalAlpha = 1;
   }
-  function drawPlayer(x, y, size) {
+  function drawPlayer(x, y, size, forceDir) {
     const u = size / 64;
     {
-      const dir = Math.abs(Math.cos(lookAngle)) > Math.abs(Math.sin(lookAngle))
+      const dir = forceDir || (Math.abs(Math.cos(lookAngle)) > Math.abs(Math.sin(lookAngle))
         ? (Math.cos(lookAngle) > 0 ? 'Right' : 'Left')
-        : (Math.sin(lookAngle) > 0 ? 'Down' : 'Up');
+        : (Math.sin(lookAngle) > 0 ? 'Down' : 'Up'));
       const frames = px['player' + dir];
       const moving = !!player.anim;
       const frame = moving ? Math.floor(frameNow / 140) % 4 : 0;
@@ -1122,8 +1122,8 @@ if (typeof document !== 'undefined') {
     for (const i of editor.spirits)
       drawSprite('spirit', 0, (i % GRID) * TILE,
         Math.floor(i / GRID) * TILE, TILE);
-    drawSprite('player', 0, (editor.start % GRID) * TILE,
-      Math.floor(editor.start / GRID) * TILE, TILE);
+    drawPlayer((editor.start % GRID) * TILE,
+      Math.floor(editor.start / GRID) * TILE, TILE, 'Down');
     drawExitPortal((editor.exit % GRID) * TILE,
       Math.floor(editor.exit / GRID) * TILE, TILE);
   }
