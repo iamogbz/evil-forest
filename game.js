@@ -728,10 +728,10 @@ if (typeof document !== 'undefined') {
   function drawShadow(x, y, size, scale = 1, opacity = 1) {
     const img = px.shadow[0];
     if (!img.complete || !img.naturalWidth) return;
-    const w = size * 0.72 * scale, h = w * 7 / 12;
+    const w = size * 0.98 * scale, h = w * 7 / 12;
     ctx.save(); ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = opacity;
-    ctx.drawImage(img, x + (size - w) / 2, y + size * 0.78 - h / 2, w, h);
+    ctx.drawImage(img, x + (size - w) / 2, y + size * 0.84 - h / 2, w, h);
     ctx.restore();
   }
   function drawSprite(kind, frame, x, y, size, opacity = 1) {
