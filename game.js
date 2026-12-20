@@ -148,6 +148,17 @@ if (typeof document !== 'undefined') {
       btn.title = i > unlocked ? `Beat ${levelName(i - 1)} to unlock` : `Play ${levelName(i)}`;
     });
   }
+  // Random level generator, beside Level 4: a fresh level every click.
+  const randomBtn = document.createElement('button');
+  randomBtn.className = 'level-btn random-btn';
+  randomBtn.textContent = '?';
+  randomBtn.title = 'Play a random level';
+  randomBtn.setAttribute('aria-label', 'Play a random level');
+  randomBtn.addEventListener('click', () => {
+    editor = generateRandomLevel();
+    loadCustom(cloneEditor(editor));
+  });
+  levelSelect.appendChild(randomBtn);
   refreshLevelSelect();
 
   const panels = {};
@@ -1014,6 +1025,45 @@ if (typeof document !== 'undefined') {
         tiles.push({ x, y, kind: 'tree', spirit: true });
     });
     return { name: 'Custom level', tiles };
+  }
+  // Random level in the editor's own model: carve a winding path
+  // from a left-edge start to a right-edge exit, scatter trees and
+  // rocks off the path, hide spirits in the surroundings.
+  function generateRandomLevel() {
+    const G = GRID, codes = new Array(G * G).fill(0); // grass
+    const startY = Math.floor(Math.random() * G);
+    let x = 0, y = startY;
+    const path = new Set([y * G]);
+    while (x < G - 1) {
+      const r = Math.random();
+      if (r < 0.55) x++;
+      else if (r < 0.775 && y > 0) y--;
+      else if (y < G - 1) y++;
+      else x++;
+      path.add(y * G + x);
+    }
+    const exit = y * G + x, start = startY * G;
+    for (const i of path) codes[i] = 1; // path
+    for (let i = 0; i < G * G; i++) {
+      if (path.has(i)) continue;
+      const r = Math.random();
+      if (r < 0.34) codes[i] = 2;       // tree
+      else if (r < 0.46) codes[i] = 3;  // rock
+    }
+    // Spirits on walkable ground near (not on) the path.
+    const spots = [];
+    for (let i = 0; i < G * G; i++) {
+      if (codes[i] > 1 || i === start || i === exit) continue;
+      const px = i % G, py = Math.floor(i / G);
+      const nearPath = [...path].some(j =>
+        Math.abs(j % G - px) + Math.abs(Math.floor(j / G) - py) <= 2);
+      if (nearPath && Math.abs(px) + Math.abs(py - startY) > 2) spots.push(i);
+    }
+    const spirits = [];
+    while (spirits.length < 3 && spots.length) {
+      spirits.push(spots.splice(Math.floor(Math.random() * spots.length), 1)[0]);
+    }
+    return { codes, start, exit, spirits };
   }
   function loadCustom(level) {
     customCodes = level;
