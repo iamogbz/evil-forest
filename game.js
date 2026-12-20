@@ -1177,17 +1177,24 @@ if (typeof document !== 'undefined') {
       Math.floor(editor.exit / GRID) * TILE, TILE);
   }
   // Editor state lives in the URL so a refresh loses nothing.
-  const editing = location.hash.match(/#editor=([A-Za-z0-9_-]+)/);
-  if (editing) {
-    const level = decodeLevel(editing[1]);
-    if (level) { editor = cloneEditor(level); openEditor(); }
+  function loadFromHash() {
+    const editing = location.hash.match(/#editor=([A-Za-z0-9_-]+)/);
+    if (editing) {
+      const level = decodeLevel(editing[1]);
+      if (level) { editor = cloneEditor(level); openEditor(); }
+      return;
+    }
+    // A shared level in the URL loads straight into play.
+    const shared = location.hash.match(/#level=([A-Za-z0-9_-]+)/);
+    if (shared) {
+      const level = decodeLevel(shared[1]);
+      if (level) { editor = cloneEditor(level); loadCustom(level); }
+    }
   }
-  // A shared level in the URL loads straight into play.
-  const shared = location.hash.match(/#level=([A-Za-z0-9_-]+)/);
-  if (shared) {
-    const level = decodeLevel(shared[1]);
-    if (level) { editor = cloneEditor(level); loadCustom(level); }
-  }
+  loadFromHash();
+  // Editing/pasting a new level in the URL reloads it in place.
+  // (Editor painting uses replaceState, which does not fire this.)
+  addEventListener('hashchange', loadFromHash);
 
   let repeatTimer = null;
   for (const btn of document.querySelectorAll('[data-move]')) {
