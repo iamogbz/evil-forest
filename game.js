@@ -381,8 +381,13 @@ if (typeof document !== 'undefined') {
     const u0 = size / 64;
     ellipse(x + (16 + hash2(gx, gy) * 32) * u0, y + (16 + hash2(gy, gx) * 32) * u0,
       20 * u0, 11 * u0, 'rgba(70,140,80,0.10)');
+    if (hash2(gx * 3, gy * 5) > 0.55)
+      ellipse(x + (14 + hash2(gy * 7, gx) * 36) * u0,
+        y + (18 + hash2(gx, gy * 11) * 30) * u0,
+        17 * u0, 9 * u0, 'rgba(8,26,14,0.22)');
     const u = size / 64;
-    for (let i = 0; i < 7; i++) {
+    const blades = 3 + Math.floor(hash2(gx * 11, gy * 7) * 8);
+    for (let i = 0; i < blades; i++) {
       const hx = hash2(gx * 7 + i, gy * 13), hy = hash2(gx * 3, gy * 7 + i);
       const bx = x + (6 + hx * 52) * u, by = y + (10 + hy * 48) * u;
       ctx.strokeStyle = i % 3 ? 'rgba(120,200,110,0.5)' : 'rgba(180,230,140,0.55)';
@@ -427,7 +432,7 @@ if (typeof document !== 'undefined') {
       const sway = Math.sin(frameNow / 900 + gx * 1.7 + gy) * 0.012;
       ctx.globalAlpha = opacity;
       ellipse(x + 32 * u, y + 57 * u, 19 * u, 5.5 * u, 'rgba(0,0,0,0.28)');
-      const h = size * 1.42, w = h * img.naturalWidth / img.naturalHeight;
+      const h = size * 1.24, w = h * img.naturalWidth / img.naturalHeight;
       ctx.save();
       ctx.translate(x + size / 2, y + size * 0.94);
       ctx.rotate(sway);
@@ -602,7 +607,8 @@ if (typeof document !== 'undefined') {
     ctx.beginPath(); ctx.arc(x + 45 * u, y + 44 * u + bob, 1.8 * u, 0, Math.PI * 2); ctx.fill();
     // hood + face
     ellipse(x + 32 * u, y + 22 * u + bob, 15 * u, 14 * u, '#c94a26');
-    ellipse(x + 32 * u + lookX, y + 25 * u + bob + lookY, 10.5 * u, 9.5 * u, '#ffd9b3');
+    const profile = Math.abs(Math.cos(lookAngle));
+    ellipse(x + 32 * u + lookX, y + 25 * u + bob + lookY, (10.5 - profile * 3.2) * u, 9.5 * u, '#ffd9b3');
     ctx.fillStyle = '#5b3a29'; // hair fringe
     ctx.beginPath();
     ctx.arc(x + 32 * u + lookX, y + 20 * u + bob + lookY, 10 * u, Math.PI * 1.05, Math.PI * 1.95);
@@ -728,7 +734,9 @@ if (typeof document !== 'undefined') {
       drawGrass(o.x * TILE, o.y * TILE, TILE, o.x, o.y);
       if (o.opacity > 0) drawSprite(o.kind, 0, o.x * TILE, o.y * TILE, TILE, o.opacity);
     }
-    for (const s of spirits) drawGrass(s.x * TILE, s.y * TILE, TILE, s.x, s.y);
+    for (const s of spirits)
+      if (!ground.some(t => t.x === s.x && t.y === s.y))
+        drawGrass(s.x * TILE, s.y * TILE, TILE, s.x, s.y);
     for (const s of spirits) {
       if (s.opacity <= 0 && screen !== 'revealed') continue;
       // True form only once you reach the exit; disguised otherwise.

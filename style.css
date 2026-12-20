@@ -146,4 +146,4 @@ html, body {
 #editor-status { text-align: center; font-size: 13px; min-height: 1.2em; margin: 6px 0 0; }
 
 body { font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
-.panel h1, .panel h2 { letter-spacing: 0.04em; }
+.panel h1, .panel h2 { letter-spacing: 0.04em; font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
