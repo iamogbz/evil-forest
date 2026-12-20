@@ -375,7 +375,26 @@ if (typeof document !== 'undefined') {
     ctx.fillStyle = colour;
     ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
   }
+  // Kenney Tiny Town + Tiny Dungeon (CC0) pixel sprites.
+  const px = {};
+  const pxSrc = {"grass": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAB1JREFUOI1jbDmW+Z+BAsBEieZRA0YNGDVgMBkAADGOAtL5/cdYAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQAgMAAABinRfyAAAABGdBTUEAALGPC/xhBQAAAAlQTFRFi9h9ZaVWhMZpfk5vCQAAADJJREFUCNdjWAUEDAuaYMTSaUBiVRaIAEmsWpYFJFbCuUjEgiaGmSBi2aql00BiWWAJAFxUKK1jXEsRAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAABGdBTUEAALGPC/xhBQAAAA9QTFRF////44YoZaVW/b5ThMZpiQPwCAAAAEpJREFUCNdNjdEJQCEMAwNvBFfoAApOELP/TKY+UfPTg4QrtAON7hMBlWagMOrXV3WApcUzTmBsOJ6M6x/sWpCKC6Qf2AXFO7ZrAoI2Hifwpi13AAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQAgMAAABinRfyAAAABGdBTUEAALGPC/xhBQAAAAxQTFRFZaVWz4JUhMZp6qVshpmMhAAAACZJREFUCNdjWP3//38GBLEIRKwDESsQEvdRlICJVffhSq7DCSAXAA7tOeScGDE8AAAAAElFTkSuQmCC"], "path": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAABGdBTUEAALGPC/xhBQAAAA9QTFRFAAAAvWxKhMZpR59KPyYx59IpKwAAAAF0Uk5TAEDm2GYAAABOSURBVAjXVc3BDYAwDAPAPDoCE5hO0DBACd5/JkJckPDrZEeKmRlplUbOAqOrIkAtiWdrAe8/MIC65sDYFyA44EJG04uvudwP1otzyxc3W0URVJw+qQQAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAABGdBTUEAALGPC/xhBQAAABVQTFRFAAAA/3BtvWxK6qVs////6EU3PyYxJrjr2gAAAAF0Uk5TAEDm2GYAAABOSURBVAjXY2DABGlpaWCaDchIAAukhoaBhdJEQwIhjNDQULCyNJdQV7AyICM0LRWoDCwl6ghkpCmlATlpQHOMIQwGECNJDWp6slkCpt0A808Zk5WzH6cAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAABGdBTUEAALGPC/xhBQAAAA9QTFRFz4JU/smcZaVWhMZp6qVsuhys/QAAACdJREFUCNdjcAEDZ2MGEOUoYgxnGIEZDixKKgwuUABlsLigi1CPAQDj+CB+SKXFrwAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQAgMAAABinRfyAAAABGdBTUEAALGPC/xhBQAAAAxQTFRFZaVWz4JUhMZp6qVshpmMhAAAAB1JREFUCNdj+A8EDCQQ8XACxP2+GsRaBSK0QMQrAMS1POYVdyyEAAAAAElFTkSuQmCC"], "tree": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQAgMAAABinRfyAAAABGdBTUEAALGPC/xhBQAAAAxQTFRFAAAAR59KhMZpPyYxgawHvQAAAAF0Uk5TAEDm2GYAAABBSURBVAjXY2BgPsDAwMD/AUjY/wESdnuAxL/9DAzMv9YDiVsg4uf6AwzMr1aDiGwoi//V6g8M/KtW/QERNXDWBwDj6h2kkfzYkQAAAABJRU5ErkJggg==", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQAgMAAABinRfyAAAABGdBTUEAALGPC/xhBQAAAAxQTFRFAAAAR59KhMZpPyYxgawHvQAAAAF0Uk5TAEDm2GYAAABXSURBVAjXHcarDYAwAEXRmzBAR+oUDQmmHoboHhgUgmc6AizBELiaIpryC+bkgEnA80BzhQ1zDAkjJaxUuaWVIkVK9zNGzkUTuV882blvbvZcbg7Yva0vvlAmggrmYVsAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAABGdBTUEAALGPC/xhBQAAABJQTFRFAAAAvWxK6qVshMZpR59KPyYxx2fPCgAAAAF0Uk5TAEDm2GYAAABMSURBVAjXY2ANNXExNg4NYGANMTExNnYFM1ygDGNjMCMUzjBxNjY2AYu4AAFYDQYjFMQAGsgQCmSFhjIwAIUCRUECQFaQKpjGwoAAADEaGSPbFoGXAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQAgMAAABinRfyAAAABGdBTUEAALGPC/xhBQAAAAxQTFRFAAAAhMZpR59KPyYxpCIyrAAAAAF0Uk5TAEDm2GYAAABDSURBVAjXY2CAA/4/QML+P5D4G3+AgeFr9P8PDN9W///D8Ov113qG/6+fxjPYv341n4H59ev1IOI/iPgDJA4gzGAAAIygHl4nfpDxAAAAAElFTkSuQmCC"], "rock": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAABGdBTUEAALGPC/xhBQAAAA9QTFRFAAAAWmmIwMvci5u0JitEz9Hs1QAAAAF0Uk5TAEDm2GYAAAA/SURBVAjXY2BAABYXFwcwwwUIILSSEojFAmE4MLA4KRkbK6kgM5yNgcAEmeHiIigINsnFxdgYahCQwUCAAQEA7QsRI05T6lEAAAAASUVORK5CYII=", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAABGdBTUEAALGPC/xhBQAAAA9QTFRFAAAAWmmIwMvcJitEi5u0dCpiwQAAAAF0Uk5TAEDm2GYAAABASURBVAjXY2CAA2ZjIDAAMozBACTgpKSkAhRiNgIxlFEYLkAAYpiAGM4ghqOgoAiE4eIigiqCUOMogiYCZcAAAB+BE3YUl1PbAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAABGdBTUEAALGPC/xhBQAAABJQTFRFAAAA5O35wMvci5u0UmB8JitEVPxIMAAAAAF0Uk5TAEDm2GYAAABbSURBVAjXNY2xEYAwDANNkRFYAJIFYrNAHHrOifZfhbMDavT3hURECQ9FAEQnHEvBekGI3JurZB2hkt2YzWEUIGBWIIfRYhIg9VQHsAr70D5Er7XI/H38rxtcvC1mFoyRrkNTAAAAAElFTkSuQmCC", "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAABGdBTUEAALGPC/xhBQAAAA9QTFRFAAAAdjs26qVsvWxKPyYxWHQ6vwAAAAF0Uk5TAEDm2GYAAABPSURBVAjXZY3BDYAwDAP96AJIncBhgoYBKO3+M2FX6gfudbpIMVCmuAHMBRRSKJWRZF6Sp5FhGY0R37Ilf7JP/nMuES7dUrXaD1G1DgvwAj9WFHXntWD2AAAAAElFTkSuQmCC"], "player": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAABGdBTUEAALGPC/xhBQAAAB5QTFRFAAAA6qVsJitE4Zpldjs20XbQm0yj98KCvWxKPyYxwZOybwAAAAF0Uk5TAEDm2GYAAABuSURBVAjXRc2xDYAwDATAtBmBCRiAgg2QGAAkFjCiR3IYAOXpUiDgt8Wm4Ruf/guH8IcWv9FRvDgTeq+YM0BfkAwlxBPIqTc8qLU+HNlQfdBWvwaqq4E3mqbbGKhJxlkdz7BPDl4ii72NFBkXlheWKDJppxZU3AAAAABJRU5ErkJggg=="], "spirit": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQAgMAAABinRfyAAAABGdBTUEAALGPC/xhBQAAAAxQTFRFAAAAi5u0wMvcPyYxKaGK/AAAAAF0Uk5TAEDm2GYAAABPSURBVAjXY2AAg///GRiY//8/wMB/a/kHBv6slUBi1SogsX4flLBfteoPw//Vv/4z/F796z3Dr+yd6xl+Za0EEq9Wr2f49zV8P4P9q/V/AJcrKOLbimK6AAAAAElFTkSuQmCC"], "exit": ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAABGdBTUEAALGPC/xhBQAAAA9QTFRFAAAAUmB8wMvci5u0JitEqzeITQAAAAF0Uk5TAEDm2GYAAABaSURBVAjXJczRFcAgCANAVvDhBNEF2jhAtdl/pkabHw4Qo5yQQTLBoQ26HshBlHSrCwFq9TS8B3I/HguQahSjT3VPJrQO3vpD78ibLVK+25Om87PPjWdjGOF8sZAYkVUlPCsAAAAASUVORK5CYII="]};
+  for (const [kind, srcs] of Object.entries(pxSrc)) {
+    px[kind] = srcs.map(src => { const i = new Image(); i.src = src; return i; });
+  }
+  function drawPx(kind, x, y, size, gx = 0, gy = 0, opacity = 1, scale = 1) {
+    const imgs = px[kind];
+    const img = imgs[Math.floor(hash2(gx, gy) * imgs.length) % imgs.length];
+    if (!img.complete || !img.naturalWidth) return false;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = opacity;
+    const w = size * scale, h = size * scale;
+    ctx.drawImage(img, x + (size - w) / 2, y + size - h, w, h);
+    ctx.restore();
+    return true;
+  }
   function drawGrass(x, y, size, gx, gy) {
+    if (drawPx('grass', x, y, size, gx, gy)) return;
     ctx.fillStyle = '#2c5a38';
     ctx.fillRect(x, y, size, size);
     const u0 = size / 64;
@@ -404,6 +423,7 @@ if (typeof document !== 'undefined') {
     }
   }
   function drawPath(x, y, size, gx, gy) {
+    if (drawPx('path', x, y, size, gx, gy)) return;
     const u = size / 64;
     ctx.fillStyle = '#b99a68';
     ctx.fillRect(x, y, size, size);
@@ -427,6 +447,7 @@ if (typeof document !== 'undefined') {
   }
   function drawTree(x, y, size, gx, gy, opacity = 1) {
     const u = size / 64;
+    if (drawPx('tree', x, y - size * 0.18, size, gx, gy, opacity, 1.3)) return;
     const img = kenney.tree[Math.floor(hash2(gx, gy) * 4) % 4];
     if (img.complete && img.naturalWidth) {
       const sway = Math.sin(frameNow / 900 + gx * 1.7 + gy) * 0.012;
@@ -468,6 +489,7 @@ if (typeof document !== 'undefined') {
   }
   function drawRock(x, y, size, gx, gy, opacity = 1) {
     const u = size / 64;
+    if (drawPx('rock', x, y, size, gx, gy, opacity, 0.92)) return;
     const img = kenney.rock[Math.floor(hash2(gy, gx) * 4) % 4];
     if (img.complete && img.naturalWidth) {
       ctx.globalAlpha = opacity;
@@ -502,6 +524,28 @@ if (typeof document !== 'undefined') {
     ctx.globalAlpha = 1;
   }
   function drawSpirit(x, y, size, opacity = 1) {
+    if (px.spirit[0].complete && px.spirit[0].naturalWidth) {
+      const u = size / 64;
+      const float = Math.sin(frameNow / 380 + x * 0.7) * 3 * u;
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ellipse(x + 32 * u, y + 58 * u, 15 * u, 4.5 * u, 'rgba(0,0,0,0.35)');
+      const aura = ctx.createRadialGradient(x + 32 * u, y + 30 * u, 4,
+        x + 32 * u, y + 30 * u, 36 * u);
+      aura.addColorStop(0, 'rgba(140,200,255,0.4)');
+      aura.addColorStop(1, 'rgba(140,200,255,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(x + 32 * u, y + 30 * u, 36 * u, 0, Math.PI * 2); ctx.fill();
+      ctx.imageSmoothingEnabled = false;
+      ctx.filter = 'brightness(1.15) contrast(1.1)';
+      ctx.drawImage(px.spirit[0], x - size * 0.14, y + float - size * 0.22,
+        size * 1.28, size * 1.28);
+      ctx.restore();
+      return;
+    }
+    drawSpiritFallback(x, y, size, opacity);
+  }
+  function drawSpiritFallback(x, y, size, opacity = 1) {
     // True form: a tall, wispy sheet-ghost with hollow dripping
     // eyes, a jagged mouth and clawed arms, wrapped in cold aura.
     const u = size / 64;
@@ -576,6 +620,20 @@ if (typeof document !== 'undefined') {
   }
   function drawPlayer(x, y, size) {
     const u = size / 64;
+    if (px.player[0].complete && px.player[0].naturalWidth) {
+      const moving = !!player.anim;
+      const bob = moving ? Math.abs(Math.sin(frameNow / 70)) * -4 * u
+        : Math.sin(frameNow / 650) * 1.4 * u;
+      ellipse(x + 32 * u, y + 57 * u, 15 * u, 4.5 * u, 'rgba(0,0,0,0.3)');
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.translate(x + size / 2, 0);
+      if (Math.cos(lookAngle) < -0.25) ctx.scale(-1, 1);
+      ctx.drawImage(px.player[0], -size * 0.52, y + bob - size * 0.08,
+        size * 1.04, size * 1.04);
+      ctx.restore();
+      return;
+    }
     const moving = !!player.anim;
     const bob = moving
       ? Math.abs(Math.sin(frameNow / 70)) * -4 * u
@@ -655,6 +713,7 @@ if (typeof document !== 'undefined') {
   }
   function drawExitPortal(x, y, size) {
     const u = size / 64;
+    drawPx('exit', x, y - size * 0.12, size, 3, 3, 1, 1.18);
     const pulse = 0.5 + Math.sin(frameNow / 480) * 0.5;
     const cx = x + 32 * u, cy = y + 32 * u;
     ellipse(cx, y + 55 * u, 17 * u, 5 * u, 'rgba(0,0,0,0.35)');
