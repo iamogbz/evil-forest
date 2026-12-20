@@ -337,7 +337,7 @@ if (typeof document !== 'undefined') {
     const moved = nx >= 0 && ny >= 0 && nx < GRID && ny < GRID &&
       !solidAt(nx, ny);
     if (moved) { animate(player, nx, ny, now); playSound('step', 0.35); }
-    else playSound('blocked', 0.3);
+    else playSound('blocked', 0.22);
     busyUntil = now + MOVE_MS;
 
     // Spirits move only when you move, and follow only when hidden.
@@ -1223,10 +1223,24 @@ if (typeof document !== 'undefined') {
   }
   document.querySelectorAll('button').forEach(b =>
     b.addEventListener('click', () => playSound('click', 0.25)));
+  // Ambient wind + rain loops, started on first interaction.
+  let ambient = null;
+  function startAmbient() {
+    if (ambient || muted || typeof SOUND_SRC === 'undefined') return;
+    ambient = [['wind', 0.10], ['rain', 0.06]].map(([name, vol]) => {
+      const a = new Audio(SOUND_SRC[name]);
+      a.loop = true; a.volume = vol; a.play().catch(() => {});
+      return a;
+    });
+  }
+  addEventListener('pointerdown', startAmbient, { once: false });
+  addEventListener('keydown', startAmbient);
   on('btn-mute', () => {
     muted = !muted;
     localStorage.setItem('evil-forest-muted', muted ? '1' : '0');
     document.getElementById('btn-mute').textContent = muted ? '\u{1F507}' : '\u{1F50A}';
+    if (muted && ambient) { ambient.forEach(a => a.pause()); ambient = null; }
+    else if (!muted) startAmbient();
   });
   if (muted) document.getElementById('btn-mute').textContent = '\u{1F507}';
   on('btn-share', async () => {
