@@ -20,7 +20,7 @@ const VIEW = 512;          // canvas px (original viewport)
 const GRID = 8;            // tiles per side (64px layout / 8px tiles)
 const TILE = VIEW / GRID;  // 64 display px per tile
 const CONE_LENGTH = 4;     // tiles; objects seen within ~3-4 tiles in play
-const CONE_HALF_ANGLE = Math.PI / 2; // visibility is the looked-at half-plane
+const CONE_HALF_ANGLE = Math.atan2(41, 42) / 2 + 0.15; // drawn cone + small grace
 const DRAWN_CONE_HALF_ANGLE = Math.atan2(41, 42) / 2; // grey triangle ~45deg
 const OPACITY_STEP = 0.1;  // original OPACITY_LERP_STEP, per frame
 const NEXT_LEVEL_DELAY = 500; // original NEXT_LEVEL_DELAY 0.5s
@@ -389,7 +389,7 @@ if (typeof document !== 'undefined') {
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = opacity;
     const w = size * scale, h = size * scale;
-    ctx.drawImage(img, x + (size - w) / 2, y + size - h, w, h);
+    ctx.drawImage(img, x + (size - w) / 2, y + (size - h) / 2, w, h);
     ctx.restore();
     return true;
   }
@@ -538,7 +538,7 @@ if (typeof document !== 'undefined') {
       ctx.imageSmoothingEnabled = false;
       ctx.filter = 'brightness(1.1) contrast(1.15) saturate(1.2)';
       const sw = size * 0.82;
-      ctx.drawImage(simg, x + (size - sw) / 2, y + size - sw + float - size * 0.06, sw, sw);
+      ctx.drawImage(simg, x + (size - sw) / 2, y + (size - sw) / 2 + float, sw, sw);
       ctx.restore();
       return;
       }
@@ -632,7 +632,7 @@ if (typeof document !== 'undefined') {
         const bob = moving ? Math.abs(Math.sin(frameNow / 70)) * -2 * u : 0;
         ctx.save(); ctx.imageSmoothingEnabled = false;
         const w = size * 0.68;
-        ctx.drawImage(img, x + (size - w) / 2, y + size - w + bob - size * 0.04, w, w);
+        ctx.drawImage(img, x + (size - w) / 2, y + (size - w) / 2 + bob, w, w);
         ctx.restore();
         return;
       }
@@ -715,8 +715,14 @@ if (typeof document !== 'undefined') {
     ctx.restore();
   }
   function drawExitPortal(x, y, size) {
-    const bob = Math.sin(frameNow / 480) * size * 0.03;
-    drawPx('exit', x, y + bob, size, 3, 3, 1, 0.92);
+    const pulse = 0.5 + Math.sin(frameNow / 480) * 0.5;
+    const cx = x + size / 2, cy = y + size / 2;
+    const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, size * 0.62);
+    glow.addColorStop(0, `rgba(170,255,210,${0.34 + pulse * 0.18})`);
+    glow.addColorStop(1, 'rgba(170,255,210,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(cx, cy, size * 0.62, 0, Math.PI * 2); ctx.fill();
+    drawPx('exit', x, y, size, 3, 3, 1, 0.92);
   }
   function drawSprite(kind, frame, x, y, size, opacity = 1) {
     const gx = Math.round(x / TILE), gy = Math.round(y / TILE);
