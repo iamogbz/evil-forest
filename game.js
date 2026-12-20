@@ -1154,12 +1154,18 @@ if (typeof document !== 'undefined') {
     spirits: [...l.spirits],
   });
   function syncEditorUrl() {
-    history.replaceState(null, '',
-      `${location.pathname}#editor=${encodeLevel(editor)}`);
+    const code = encodeLevel(editor);
+    history.replaceState(null, '', `${location.pathname}#editor=${code}`);
+    // Last edited level survives reloads.
+    try { localStorage.setItem('evil-forest-editor', code); } catch {}
   }
   function openEditor() {
-    if (customCodes) editor = cloneEditor(customCodes);
-    else if (!editor) editor = blankEditor();
+    const urlHasLevel = /#(?:level|editor)=/.test(location.hash);
+    if (customCodes && urlHasLevel) editor = cloneEditor(customCodes);
+    else if (!urlHasLevel) {
+      const saved = decodeLevel(localStorage.getItem('evil-forest-editor') || '');
+      editor = saved ? cloneEditor(saved) : (editor || blankEditor());
+    } else if (!editor) editor = blankEditor();
     screen = 'editor';
     syncEditorUrl();
     editorStatus.textContent = 'Paint the forest, place start, exit and spirits, then test or share.';
