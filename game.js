@@ -851,10 +851,18 @@ if (typeof document !== 'undefined') {
   function drawLevel() {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, VIEW, VIEW);
-    // Grass under everything; path tiles replace it; objects on top.
+    // Grass under real tiles; path replaces it; objects on top.
+    // Barrier and absent/outside tiles render as nothing at all.
+    const present = new Set();
+    for (const t of ground) if (t.kind !== 'empty') present.add(t.y * GRID + t.x);
+    for (const o of obstacles) present.add(o.y * GRID + o.x);
+    for (const sp of spirits) present.add(sp.y * GRID + sp.x);
+    present.add(player.y * GRID + player.x);
+    present.add(exitTile.y * GRID + exitTile.x);
     for (let gy = 0; gy < GRID; gy++)
       for (let gx = 0; gx < GRID; gx++)
-        drawGrass(gx * TILE, gy * TILE, TILE, gx, gy);
+        if (present.has(gy * GRID + gx))
+          drawGrass(gx * TILE, gy * TILE, TILE, gx, gy);
     for (const t of ground)
       if (t.kind === 'path') drawPath(t.x * TILE, t.y * TILE, TILE, t.x, t.y);
 
@@ -1291,7 +1299,8 @@ if (typeof document !== 'undefined') {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     editor.codes.forEach((c, i) => {
       const x = (i % GRID) * TILE, y = Math.floor(i / GRID) * TILE;
-      drawGrass(x, y, TILE, i % GRID, Math.floor(i / GRID));
+      if (BASE_CODES[c] !== 'empty')
+        drawGrass(x, y, TILE, i % GRID, Math.floor(i / GRID));
       if (BASE_CODES[c] !== 'grass')
         drawSprite(BASE_CODES[c], 0, x, y, TILE);
       ctx.strokeStyle = 'rgba(255,255,255,0.15)';
