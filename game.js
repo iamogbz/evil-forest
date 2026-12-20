@@ -45,11 +45,12 @@ function inCone(px, py, angle, tx, ty) {
   const dx = tx - px, dy = ty - py;
   const dist = Math.hypot(dx, dy);
   if (dist < 0.75) return true; // your own tile and its immediate edge
-  if (dist > CONE_LENGTH) return false;
+  // Visible if even an edge of the tile touches the light.
+  if (dist > CONE_LENGTH + 0.71) return false;
   let diff = Math.atan2(dy, dx) - angle;
   while (diff > Math.PI) diff -= 2 * Math.PI;
   while (diff < -Math.PI) diff += 2 * Math.PI;
-  return Math.abs(diff) <= CONE_HALF_ANGLE;
+  return Math.abs(diff) <= CONE_HALF_ANGLE + Math.atan2(0.71, dist);
 }
 
 // One BFS step from (sx,sy) toward (tx,ty); blocked(x,y) marks solid tiles.
@@ -128,11 +129,12 @@ if (typeof document !== 'undefined') {
   let unlocked = Math.min(LEVELS.length - 1,
     Math.max(0, parseInt(localStorage.getItem('evil-forest-unlocked') || '0', 10) || 0));
   const levelSelect = document.getElementById('level-select');
+  const levelName = (i) => i === 0 ? 'Intro' : `Level ${i}`;
   const levelButtons = LEVELS.map((level, i) => {
     const btn = document.createElement('button');
     btn.className = 'level-btn';
-    btn.textContent = i;
-    btn.setAttribute('aria-label', `Play level ${i}`);
+    btn.textContent = i === 0 ? 'Intro' : i;
+    btn.setAttribute('aria-label', `Play ${levelName(i)}`);
     btn.addEventListener('click', () => {
       if (i <= unlocked) { levelIndex = i; loadLevel(i); refreshLevelSelect(); }
     });
@@ -143,7 +145,7 @@ if (typeof document !== 'undefined') {
     levelButtons.forEach((btn, i) => {
       btn.disabled = i > unlocked;
       btn.classList.toggle('current', i === levelIndex && screen === 'playing');
-      btn.title = i > unlocked ? `Beat level ${i - 1} to unlock` : `Play level ${i}`;
+      btn.title = i > unlocked ? `Beat ${levelName(i - 1)} to unlock` : `Play ${levelName(i)}`;
     });
   }
   refreshLevelSelect();
@@ -161,7 +163,7 @@ if (typeof document !== 'undefined') {
       el.style.display = key === name ? 'flex' : 'none';
     }
     hud.hidden = !['playing', 'paused', 'revealed'].includes(screen);
-    hudLevel.textContent = customCodes ? 'Custom level' : `Level ${levelIndex}`;
+    hudLevel.textContent = customCodes ? 'Custom level' : levelName(levelIndex);
     document.getElementById('editor-bar').hidden = screen !== 'editor';
     for (const id of ['btn-pause-editor', 'btn-complete-editor',
                       'btn-lose-editor'])
@@ -170,7 +172,7 @@ if (typeof document !== 'undefined') {
       ['playing', 'paused', 'revealed'].includes(screen) ? '' : 'none';
     const cont = document.getElementById('btn-continue');
     cont.hidden = unlocked === 0;
-    cont.textContent = `Continue — Level ${unlocked}`;
+    cont.textContent = `Continue — ${levelName(unlocked)}`;
     refreshLevelSelect();
   }
   function toMenu() { screen = 'menu'; showPanel('menu'); }
