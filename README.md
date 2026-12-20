@@ -37,3 +37,9 @@ Four levels, extracted tile-for-tile from the original export's
 - `images/`, `fonts/`, `icons/` — original sprites, font and icons
 - `test.js` — `node test.js` checks the cone, pathfinding and
   that every level has a player, an exit and a walkable route
+
+### Attribution
+
+- [idea](https://en.wikipedia.org/wiki/Blink_(Doctor_Who))
+- [art](https://pixel-boy.itch.io/ninja-adventure-asset-pack)
+- [code](https://muse.ai/)
