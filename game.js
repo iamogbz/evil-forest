@@ -199,7 +199,8 @@ if (typeof document !== 'undefined') {
       document.getElementById(id).hidden = !customCodes;
     // Controls stay up everywhere: in menus the D-pad navigates
     // and the look pad confirms; in play they move and look.
-    document.getElementById('controls').style.display = '';
+    document.getElementById('controls').style.display =
+      screen === 'paused' ? 'none' : '';
     const labels = document.querySelectorAll('.cluster-label');
     if (labels[0]) labels[0].textContent =
       screen === 'playing' ? 'Move' : screen === 'editor' ? 'Cursor' : 'Navigate';
@@ -982,8 +983,9 @@ if (typeof document !== 'undefined') {
     !el.hidden && !el.disabled && el.getClientRects().length > 0;
   function focusables() {
     const els = [...document.querySelectorAll(
-      '.panel button, #hud button, #editor-bar button, #btn-view-back, #look-pad')];
-    return els.filter(isVisible);
+      '.panel button, #hud button, #editor-bar button, #btn-view-back')];
+    return els.filter(el => isVisible(el) &&
+      !(screen === 'paused' && el.closest('#hud')));
   }
   function focusEl(el) {
     if (!el) return false;
