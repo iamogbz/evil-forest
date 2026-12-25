@@ -74,7 +74,15 @@ html, body {
   pointer-events: none;
 }
 
-#level-select { display: flex; gap: 8px; align-items: center; }
+#level-select {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 8px; width: min(100%, 360px);
+}
+.levels-row {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 8px; width: min(100%, 360px);
+}
+.levels-row .level-btn { min-width: 0; font-size: 14px; padding: 0 4px; }
 .level-btn {
   background: #16280c; color: #d3f9bc;
   border: 2px solid #3d621f; border-radius: 8px;
@@ -131,7 +139,15 @@ html, body {
   font-size: 12px; letter-spacing: 2px;
   text-transform: uppercase; opacity: 0.75; margin-top: 6px;
 }
-#level-select { display: flex; gap: 8px; align-items: center; }
+#level-select {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 8px; width: min(100%, 360px);
+}
+.levels-row {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 8px; width: min(100%, 360px);
+}
+.levels-row .level-btn { min-width: 0; font-size: 14px; padding: 0 4px; }
 
 #editor-bar { width: min(94vw, 512px); }
 #editor-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }

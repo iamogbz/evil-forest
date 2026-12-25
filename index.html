@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" type="image/png" href="icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
-<link rel="stylesheet" href="style.css?v=71">
+<link rel="stylesheet" href="style.css?v=72">
 </head>
 <body>
 <main id="wrap">
@@ -26,10 +26,19 @@
       <h1>Evil Forest</h1>
       <button id="btn-play" class="menu-btn primary">Play</button>
       <button id="btn-continue" class="menu-btn" hidden>Continue</button>
-      <div class="menu-label">Levels</div>
-      <div id="level-select" aria-label="Level select"></div>
-      <button id="btn-editor" class="menu-btn">Level editor</button>
+      <button id="btn-levels" class="menu-btn">Levels</button>
       <button id="btn-howto" class="menu-btn">How to play</button>
+    </section>
+
+    <section id="panel-levels" class="panel" hidden>
+      <h2>Levels</h2>
+      <div class="levels-row">
+        <button id="btn-levels-back" class="level-btn primary">Back</button>
+        <button id="btn-daily" class="level-btn">Daily</button>
+        <button id="btn-random" class="level-btn">Random</button>
+        <button id="btn-editor" class="level-btn">Editor</button>
+      </div>
+      <div id="level-select" aria-label="Level select"></div>
     </section>
 
     <section id="panel-howto" class="panel" hidden>
@@ -119,8 +128,8 @@
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 </script>
-<script src="levels.js?v=71"></script>
-  <script src="sounds.js?v=71"></script>
-<script src="game.js?v=71"></script>
+<script src="levels.js?v=72"></script>
+  <script src="sounds.js?v=72"></script>
+<script src="game.js?v=72"></script>
 </body>
 </html>

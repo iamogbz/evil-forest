@@ -189,12 +189,8 @@ if (typeof document !== 'undefined') {
       btn.title = i > unlocked ? `Beat ${levelName(i - 1)} to unlock` : `Play ${levelName(i)}`;
     });
   }
-  // Random level generator, beside Level 4: a fresh level every click.
-  const dailyBtn = document.createElement('button');
-  dailyBtn.className = 'level-btn daily-btn';
-  dailyBtn.textContent = '\u2600';
+  const dailyBtn = document.getElementById('btn-daily');
   dailyBtn.title = "Play today's daily level";
-  dailyBtn.setAttribute('aria-label', "Play today's daily level");
   dailyBtn.addEventListener('click', () => {
     const d = new Date();
     let seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
@@ -205,23 +201,18 @@ if (typeof document !== 'undefined') {
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
     editor = generateRandomLevel(rand);
-    loadCustom(cloneEditor(editor), { fresh: true });
+    loadCustom(cloneEditor(editor));
   });
-  levelSelect.appendChild(dailyBtn);
-  const randomBtn = document.createElement('button');
-  randomBtn.className = 'level-btn random-btn';
-  randomBtn.textContent = '?';
+  const randomBtn = document.getElementById('btn-random');
   randomBtn.title = 'Play a random level';
-  randomBtn.setAttribute('aria-label', 'Play a random level');
   randomBtn.addEventListener('click', () => {
     editor = generateRandomLevel();
-    loadCustom(cloneEditor(editor), { fresh: true });
+    loadCustom(cloneEditor(editor));
   });
-  levelSelect.appendChild(randomBtn);
   refreshLevelSelect();
 
   const panels = {};
-  for (const name of ['menu', 'howto', 'pause', 'complete', 'lose', 'exit']) {
+  for (const name of ['menu', 'levels', 'howto', 'pause', 'complete', 'lose', 'exit']) {
     panels[name] = document.getElementById(`panel-${name}`);
   }
   const hud = document.getElementById('hud');
@@ -267,6 +258,8 @@ if (typeof document !== 'undefined') {
     .addEventListener('click', fn);
   on('btn-play', () => { customCodes = null; levelIndex = 0; loadLevel(0); });
   on('btn-continue', () => { customCodes = null; levelIndex = unlocked; loadLevel(unlocked); });
+  on('btn-levels', () => showPanel('levels'));
+  on('btn-levels-back', () => showPanel('menu'));
   on('btn-howto', () => { howtoReturn = 'menu'; showPanel('howto'); });
   on('btn-pause-howto', () => { howtoReturn = 'pause'; showPanel('howto'); });
   on('btn-howto-back', () => showPanel(howtoReturn));
@@ -1121,14 +1114,8 @@ if (typeof document !== 'undefined') {
         playSound('click', 0.15);
       return;
     }
-    if (dy !== 0) {
-      // Vertical moves follow reading order, so a menu column
-      // (and the level row inside it) is walked top to bottom.
-      const next = pool[pool.indexOf(cur) + dy];
-      if (next && focusEl(next)) playSound('click', 0.15);
-      else playSound('blocked', 0.18);
-      return;
-    }
+    // Spatial in every direction: menus are columns, the
+    // levels screen and editor tools are grids.
     const r = cur.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     let best = null, bestScore = Infinity;
@@ -1188,6 +1175,7 @@ if (typeof document !== 'undefined') {
     if (screen === 'playing') pauseGame();
     else if (screen === 'paused') resumeGame();
     else if (!panels.howto.hidden) { showPanel(howtoReturn); playSound('click', 0.15); }
+    else if (!panels.levels.hidden) { showPanel('menu'); playSound('click', 0.15); }
     else if (screen === 'editor') { toMenu(); playSound('click', 0.15); }
     else if (viewing) exitView();
     else playSound('blocked', 0.18);
