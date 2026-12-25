@@ -250,6 +250,14 @@ if (typeof document !== 'undefined') {
     } catch {}
   }
   let levelSource = 'campaign'; // campaign|daily|random|custom|editor
+  let dailyDate = null;
+  const levelLabel = () => {
+    if (levelSource === 'campaign') return levelName(levelIndex);
+    if (levelSource === 'daily' && dailyDate)
+      return `Level ${dailyDate.toLocaleDateString('en-GB',
+        { day: 'numeric', month: 'short', year: 'numeric' })}`;
+    return 'Level #';
+  };
   let attempt = { sawSpirit: false, closeCall: false };
   const todayKey = () => {
     const d = new Date();
@@ -313,6 +321,7 @@ if (typeof document !== 'undefined') {
   dailyBtn.title = "Play today's daily level";
   dailyBtn.addEventListener('click', () => {
     const d = new Date();
+    dailyDate = d;
     let seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
     const rand = () => { // mulberry32, seeded by the day
       seed |= 0; seed = seed + 0x6D2B79F5 | 0;
@@ -338,6 +347,20 @@ if (typeof document !== 'undefined') {
   const hud = document.getElementById('hud');
   const hudLevel = document.getElementById('hud-level');
   let howtoReturn = 'menu';
+  // Navigation lives in the URL: #menu #levels #achievements
+  // #howto #editor=<code> #level=<code>. Browser Back walks the
+  // same stack the in-app Back buttons do.
+  let routing = false; // applying a hash, do not push it again
+  let navPushed = 0;   // entries we pushed this session
+  function pushHash(hash) {
+    if (routing || location.hash === hash) return;
+    history.pushState(null, '', location.pathname + hash);
+    navPushed += 1;
+  }
+  function navBack(fallback) {
+    if (navPushed > 0) history.back();
+    else { screen = 'menu'; showPanel(fallback); }
+  }
   function refreshAchievements() {
     const list = document.getElementById('achievement-list');
     list.innerHTML = '';
@@ -353,12 +376,14 @@ if (typeof document !== 'undefined') {
       ` of ${ACHIEVEMENTS.length}`;
   }
   function showPanel(name) {
+    if (['menu', 'levels', 'achievements', 'howto'].includes(name))
+      pushHash('#' + name);
     for (const [key, el] of Object.entries(panels)) {
       el.hidden = key !== name;
       el.style.display = key === name ? 'flex' : 'none';
     }
     hud.hidden = !['playing', 'paused', 'revealed'].includes(screen);
-    hudLevel.textContent = customCodes ? 'Custom level' : levelName(levelIndex);
+    hudLevel.textContent = levelLabel();
     document.getElementById('editor-bar').hidden = screen !== 'editor';
     for (const id of ['btn-pause-editor', 'btn-complete-editor',
                       'btn-lose-editor'])
@@ -393,12 +418,12 @@ if (typeof document !== 'undefined') {
   on('btn-play', () => { customCodes = null; levelIndex = 0; loadLevel(0); });
   on('btn-continue', () => { customCodes = null; levelIndex = unlocked; loadLevel(unlocked); });
   on('btn-levels', () => showPanel('levels'));
-  on('btn-levels-back', () => showPanel('menu'));
+  on('btn-levels-back', () => navBack('menu'));
   on('btn-achievements', () => { refreshAchievements(); showPanel('achievements'); });
-  on('btn-achievements-back', () => showPanel('menu'));
+  on('btn-achievements-back', () => navBack('menu'));
   on('btn-howto', () => { howtoReturn = 'menu'; showPanel('howto'); });
   on('btn-pause-howto', () => { howtoReturn = 'pause'; showPanel('howto'); });
-  on('btn-howto-back', () => showPanel(howtoReturn));
+  on('btn-howto-back', () => navBack(howtoReturn));
   on('btn-pause', () => {
     if (viewing) exitView();
     else pauseGame();
@@ -441,7 +466,7 @@ if (typeof document !== 'undefined') {
   function showComplete() {
     if (customCodes) {
       screen = 'complete';
-      document.getElementById('complete-title').textContent = 'Level complete';
+      document.getElementById('complete-title').textContent = `${levelLabel()} complete`;
       document.getElementById('btn-next').hidden = true;
       document.getElementById('btn-share-complete').hidden = false;
       showPanel('complete');
@@ -452,15 +477,14 @@ if (typeof document !== 'undefined') {
     if (levelIndex + 1 < LEVELS.length) {
       screen = 'complete';
       document.getElementById('complete-title').textContent =
-        `${levelName(levelIndex)} complete`;
+        `${levelLabel()} complete`;
       showPanel('complete');
     } else { screen = 'exit'; showPanel('exit'); }
   }
   // The URL always encodes the currently loaded level, so the
   // share button (and a copied address bar) match what is playing.
   function syncUrlToLevel() {
-    history.replaceState(null, '',
-      `${location.pathname}#level=${encodeLevel(currentLevelModel())}`);
+    pushHash(`#level=${encodeLevel(currentLevelModel())}`);
   }
   function loadLevelData(level, opts = {}) {
     ground = []; obstacles = []; spirits = [];
@@ -1348,10 +1372,10 @@ if (typeof document !== 'undefined') {
   function goBack() {
     if (screen === 'playing') pauseGame();
     else if (screen === 'paused') resumeGame();
-    else if (!panels.howto.hidden) { showPanel(howtoReturn); playSound('click', 0.15); }
-    else if (!panels.levels.hidden) { showPanel('menu'); playSound('click', 0.15); }
-    else if (!panels.achievements.hidden) { showPanel('menu'); playSound('click', 0.15); }
-    else if (screen === 'editor') { toMenu(); playSound('click', 0.15); }
+    else if (!panels.howto.hidden) { navBack(howtoReturn); playSound('click', 0.15); }
+    else if (!panels.levels.hidden) { navBack('menu'); playSound('click', 0.15); }
+    else if (!panels.achievements.hidden) { navBack('menu'); playSound('click', 0.15); }
+    else if (screen === 'editor') { navBack('levels'); playSound('click', 0.15); }
     else if (viewing) exitView();
     else playSound('blocked', 0.18);
   }
@@ -1545,6 +1569,20 @@ if (typeof document !== 'undefined') {
   function loadCustom(level, opts = {}) {
     customCodes = level;
     levelSource = opts.source || 'custom';
+    if (levelSource === 'custom') {
+      // A shared link to today's daily is still today's daily.
+      const d = new Date();
+      let seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+      const rand = () => {
+        seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+      if (encodeLevel(generateRandomLevel(rand)) === encodeLevel(level)) {
+        levelSource = 'daily'; dailyDate = d;
+      }
+    }
     levelKey = `custom:${encodeLevel(level)}`;
     loadLevelData(levelToTiles(level), opts);
     syncUrlToLevel();
@@ -1595,9 +1633,10 @@ if (typeof document !== 'undefined') {
     codes: [...l.codes], start: l.start, exit: l.exit,
     spirits: [...l.spirits],
   });
-  function syncEditorUrl() {
+  function syncEditorUrl(push = false) {
     const code = encodeLevel(editor);
-    history.replaceState(null, '', `${location.pathname}#editor=${code}`);
+    if (push) pushHash(`#editor=${code}`);
+    else history.replaceState(null, '', `${location.pathname}#editor=${code}`);
     // Last edited level survives reloads.
     try { localStorage.setItem('evil-forest-editor', code); } catch {}
   }
@@ -1609,12 +1648,12 @@ if (typeof document !== 'undefined') {
       editor = saved ? cloneEditor(saved) : (editor || blankEditor());
     } else if (!editor) editor = blankEditor();
     screen = 'editor';
-    syncEditorUrl();
+    syncEditorUrl(true);
     editorStatus.textContent = 'Paint the forest, place start, exit and spirits, then test or share.';
     showPanel(null);
   }
   on('btn-editor', openEditor);
-  on('btn-editor-back', toMenu);
+  on('btn-editor-back', () => navBack('levels'));
   on('btn-editor-clear', () => { editor = blankEditor(); syncEditorUrl(); });
   on('btn-pause-editor', openEditor);
   on('btn-complete-editor', openEditor);
@@ -1773,19 +1812,41 @@ if (typeof document !== 'undefined') {
     ctx.lineWidth = 1;
   }
   // Editor state lives in the URL so a refresh loses nothing.
+  // The hash is the navigation stack: Back returns to wherever
+  // you came from (editor -> levels, howto -> pause, ...).
   function loadFromHash() {
-    const editing = location.hash.match(/#editor=([A-Za-z0-9_-]+)/);
-    if (editing) {
-      const level = decodeLevel(editing[1]);
-      if (level) { editor = cloneEditor(level); openEditor(); }
-      return;
-    }
-    // A shared level in the URL loads straight into play.
-    const shared = location.hash.match(/#level=([A-Za-z0-9_-]+)/);
-    if (shared) {
-      const level = decodeLevel(shared[1]);
-      if (level) { editor = cloneEditor(level); loadCustom(level); }
-    }
+    routing = true;
+    try {
+      const editing = location.hash.match(/#editor=([A-Za-z0-9_-]+)/);
+      if (editing) {
+        const level = decodeLevel(editing[1]);
+        if (level) { editor = cloneEditor(level); openEditor(); }
+        return;
+      }
+      const shared = location.hash.match(/#level=([A-Za-z0-9_-]+)/);
+      if (shared) {
+        // Back to the level already loaded (e.g. from the
+        // editor): resume it, do not restart or recount it.
+        if (screen === 'editor' &&
+            encodeLevel(currentLevelModel()) === shared[1]) {
+          screen = 'paused'; showPanel('pause');
+          return;
+        }
+        const level = decodeLevel(shared[1]);
+        if (level) { editor = cloneEditor(level); loadCustom(level); }
+        return;
+      }
+      const panel = location.hash.replace('#', '');
+      if (['menu', 'levels', 'achievements'].includes(panel)) {
+        screen = 'menu';
+        if (panel === 'achievements') refreshAchievements();
+        showPanel(panel);
+      } else if (panel === 'howto') {
+        showPanel('howto');
+      } else if (!location.hash) {
+        screen = 'menu'; showPanel('menu');
+      }
+    } finally { routing = false; }
   }
   backfillAchievements();
   loadFromHash();
