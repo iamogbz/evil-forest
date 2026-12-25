@@ -868,8 +868,13 @@ if (typeof document !== 'undefined') {
     for (const t of ground)
       if (t.kind === 'path') drawPath(t.x * TILE, t.y * TILE, TILE, t.x, t.y);
 
-    for (const o of obstacles)
-      if (o.opacity > 0) drawSprite(o.kind, 0, o.x * TILE, o.y * TILE, TILE, o.opacity);
+    // Obstacles are cone-only during play; once the level ends
+    // (revealed / View level) every obstacle shows, so the
+    // level's full shape reads without affecting gameplay.
+    for (const o of obstacles) {
+      const op = screen === 'revealed' ? 1 : o.opacity;
+      if (op > 0) drawSprite(o.kind, 0, o.x * TILE, o.y * TILE, TILE, op);
+    }
     for (const s of spirits) {
       if (s.opacity <= 0 && screen !== 'revealed') continue;
       // True form only once you reach the exit; disguised otherwise.
@@ -878,6 +883,17 @@ if (typeof document !== 'undefined') {
         screen === 'revealed' ? 1 : s.opacity);
     }
     drawExitPortal(exitTile.x * TILE, exitTile.y * TILE, TILE);
+    if (screen === 'revealed') {
+      // Level over: no cone or darkness, the whole forest shows.
+      ctx.save();
+      ctx.translate((player.rx + 0.5) * TILE, (player.ry + 0.5) * TILE);
+      ctx.scale(1.18, 1.18);
+      ctx.translate(-TILE / 2, -TILE / 2);
+      drawShadow(0, 0, TILE, 0.72);
+      drawPlayer(0, 0, TILE);
+      ctx.restore();
+      return;
+    }
     // Vision cone, faintly lit.
     const cx = (player.rx + 0.5) * TILE, cy = (player.ry + 0.5) * TILE;
     ctx.beginPath();
