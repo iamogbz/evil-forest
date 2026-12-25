@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" type="image/png" href="icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
-<link rel="stylesheet" href="style.css?v=72">
+<link rel="stylesheet" href="style.css?v=73">
 </head>
 <body>
 <main id="wrap">
@@ -27,7 +27,15 @@
       <button id="btn-play" class="menu-btn primary">Play</button>
       <button id="btn-continue" class="menu-btn" hidden>Continue</button>
       <button id="btn-levels" class="menu-btn">Levels</button>
+      <button id="btn-achievements" class="menu-btn">Achievements</button>
       <button id="btn-howto" class="menu-btn">How to play</button>
+    </section>
+
+    <section id="panel-achievements" class="panel" hidden>
+      <h2>Achievements</h2>
+      <p id="achievement-count"></p>
+      <div id="achievement-list"></div>
+      <button id="btn-achievements-back" class="menu-btn primary">Back</button>
     </section>
 
     <section id="panel-levels" class="panel" hidden>
@@ -93,6 +101,8 @@
     </section>
   </div>
 
+  <div id="achievement-toast" hidden role="status"></div>
+
   <div id="editor-bar" hidden>
     <div id="editor-tools" aria-label="Editor tools"></div>
     <div id="editor-actions">
@@ -128,8 +138,8 @@
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 </script>
-<script src="levels.js?v=72"></script>
-  <script src="sounds.js?v=72"></script>
-<script src="game.js?v=72"></script>
+<script src="levels.js?v=73"></script>
+  <script src="sounds.js?v=73"></script>
+<script src="game.js?v=73"></script>
 </body>
 </html>

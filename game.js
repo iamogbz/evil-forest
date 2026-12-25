@@ -136,6 +136,65 @@ if (typeof document !== 'undefined') {
     completions = JSON.parse(
       localStorage.getItem('evil-forest-completions') || '{}');
   } catch { completions = {}; }
+  // Achievements: a small set, no grind. Earned ones persist;
+  // a toast announces each unlock without blocking play.
+  const ACHIEVEMENTS = [
+    ['first-steps', 'First steps', 'Escape Level 1', '\u2605'],
+    ['out-of-the-woods', 'Out of the woods', 'Escape all four campaign levels', '\u2726'],
+    ['daily-ritual', 'Daily ritual', 'Escape a daily level', '\u2600'],
+    ['one-shot', 'One shot', 'Escape a daily level on the first try', '\u25CE'],
+    ['three-dawns', 'Three dawns', 'Escape daily levels on three different days', '\u2600\u2600\u2600'],
+    ['into-the-unknown', 'Into the unknown', 'Escape a random level', '?'],
+    ['guest', 'Guest in the forest', 'Escape a shared level', '\u2691'],
+    ['cartographer', 'Cartographer', 'Escape a level you built in the editor', '\u270E'],
+    ['close-call', 'Close call', 'Escape after being boxed in on three sides', '\u26A0'],
+    ['held-breath', 'Held breath', 'Escape with a spirit on an adjacent tile', '\u2766'],
+    ['see-no-evil', 'See no evil', 'Escape without ever shining your light on a spirit', '\u25D0'],
+    ['wall-whisperer', 'Wall whisperer', 'Bump into walls 25 times', '\u25A6'],
+    ['relive-it', 'Relive it', 'Watch a full View escape replay', '\u21BA'],
+  ];
+  let earned = {};
+  let stats = { bumps: 0, dailyDays: [], dailyAttempts: {} };
+  try {
+    earned = JSON.parse(localStorage.getItem('evil-forest-achievements') || '{}');
+    stats = { ...stats,
+      ...JSON.parse(localStorage.getItem('evil-forest-stats') || '{}') };
+  } catch {}
+  const saveStats = () => {
+    try { localStorage.setItem('evil-forest-stats', JSON.stringify(stats)); } catch {}
+  };
+  const toastQueue = [];
+  let toastShowing = false;
+  function showNextToast() {
+    const el = document.getElementById('achievement-toast');
+    const next = toastQueue.shift();
+    if (!next) { toastShowing = false; el.hidden = true; return; }
+    toastShowing = true;
+    el.innerHTML = `<span class="toast-icon">${next[3]}</span>` +
+      `<span><strong>Achievement</strong><br>${next[1]}</span>`;
+    el.hidden = false;
+    playSound('click', 0.3);
+    setTimeout(showNextToast, 3600);
+  }
+  function unlock(id) {
+    if (earned[id]) return;
+    earned[id] = Date.now();
+    try {
+      localStorage.setItem('evil-forest-achievements', JSON.stringify(earned));
+    } catch {}
+    toastQueue.push(ACHIEVEMENTS.find(a => a[0] === id));
+    if (!toastShowing) showNextToast();
+  }
+  // Retroactive: saved completions grant the escape achievements.
+  if (completions['campaign:0']) earned['first-steps'] ??= Date.now();
+  if ([0, 1, 2, 3].every(i => completions[`campaign:${i}`]))
+    earned['out-of-the-woods'] ??= Date.now();
+  let levelSource = 'campaign'; // campaign|daily|random|custom|editor
+  let attempt = { sawSpirit: false, closeCall: false };
+  const todayKey = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  };
   let replaying = false;
   let replayStart = 0;
   const snapshot = () => ({
@@ -148,6 +207,7 @@ if (typeof document !== 'undefined') {
     const STEP = 650; // ms per recorded move
     const cycle = replay.length - 1 + 2.5; // hold, then loop
     let t = ((now - replayStart) / STEP) % cycle;
+    if (t >= replay.length - 1) unlock('relive-it');
     const idx = Math.min(replay.length - 2, Math.floor(t));
     const frac = Math.min(1, (t - idx) / 0.6);
     const ease = frac * frac * (3 - 2 * frac);
@@ -201,23 +261,37 @@ if (typeof document !== 'undefined') {
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
     editor = generateRandomLevel(rand);
-    loadCustom(cloneEditor(editor));
+    loadCustom(cloneEditor(editor), { source: 'daily' });
   });
   const randomBtn = document.getElementById('btn-random');
   randomBtn.title = 'Play a random level';
   randomBtn.addEventListener('click', () => {
     editor = generateRandomLevel();
-    loadCustom(cloneEditor(editor));
+    loadCustom(cloneEditor(editor), { source: 'random' });
   });
   refreshLevelSelect();
 
   const panels = {};
-  for (const name of ['menu', 'levels', 'howto', 'pause', 'complete', 'lose', 'exit']) {
+  for (const name of ['menu', 'levels', 'achievements', 'howto', 'pause', 'complete', 'lose', 'exit']) {
     panels[name] = document.getElementById(`panel-${name}`);
   }
   const hud = document.getElementById('hud');
   const hudLevel = document.getElementById('hud-level');
   let howtoReturn = 'menu';
+  function refreshAchievements() {
+    const list = document.getElementById('achievement-list');
+    list.innerHTML = '';
+    for (const [id, name, desc, icon] of ACHIEVEMENTS) {
+      const row = document.createElement('div');
+      row.className = 'achievement' + (earned[id] ? ' earned' : ' locked');
+      row.innerHTML = `<span class="achievement-icon">${earned[id] ? icon : '?'}</span>` +
+        `<span class="achievement-text"><strong>${name}</strong><br>${desc}</span>`;
+      list.appendChild(row);
+    }
+    document.getElementById('achievement-count').textContent =
+      `${Object.keys(earned).filter(id => ACHIEVEMENTS.some(a => a[0] === id)).length}` +
+      ` of ${ACHIEVEMENTS.length}`;
+  }
   function showPanel(name) {
     for (const [key, el] of Object.entries(panels)) {
       el.hidden = key !== name;
@@ -260,6 +334,8 @@ if (typeof document !== 'undefined') {
   on('btn-continue', () => { customCodes = null; levelIndex = unlocked; loadLevel(unlocked); });
   on('btn-levels', () => showPanel('levels'));
   on('btn-levels-back', () => showPanel('menu'));
+  on('btn-achievements', () => { refreshAchievements(); showPanel('achievements'); });
+  on('btn-achievements-back', () => showPanel('menu'));
   on('btn-howto', () => { howtoReturn = 'menu'; showPanel('howto'); });
   on('btn-pause-howto', () => { howtoReturn = 'pause'; showPanel('howto'); });
   on('btn-howto-back', () => showPanel(howtoReturn));
@@ -298,7 +374,7 @@ if (typeof document !== 'undefined') {
   function loadLevel(index, opts) {
     levelIndex = index;
     customCodes = null;
-    levelKey = `campaign:${index}`;
+    levelKey = `campaign:${index}`; levelSource = 'campaign';
     loadLevelData(LEVELS[index], opts);
     syncUrlToLevel();
   }
@@ -361,6 +437,12 @@ if (typeof document !== 'undefined') {
       return;
     }
     screen = 'playing';
+    attempt = { sawSpirit: false, closeCall: false };
+    if (levelSource === 'daily') {
+      const day = todayKey();
+      stats.dailyAttempts[day] = (stats.dailyAttempts[day] || 0) + 1;
+      saveStats();
+    }
     replay = [snapshot()];
     showPanel(null);
   }
@@ -424,7 +506,12 @@ if (typeof document !== 'undefined') {
     const moved = nx >= 0 && ny >= 0 && nx < GRID && ny < GRID &&
       !solidAt(nx, ny);
     busyUntil = now + MOVE_MS;
-    if (!moved) { playSound('blocked', 0.22); return; }
+    if (!moved) {
+      playSound('blocked', 0.22);
+      stats.bumps += 1; saveStats();
+      if (stats.bumps >= 25) unlock('wall-whisperer');
+      return;
+    }
     animate(player, nx, ny, now); playSound('step', 0.35);
 
     // Spirits move only when you move, and follow only when hidden.
@@ -445,8 +532,31 @@ if (typeof document !== 'undefined') {
     }
 
     replay.push(snapshot());
+    if (spirits.some(sp => spiritSeen(sp))) attempt.sawSpirit = true;
+    const blockedSides = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([bx, by]) => {
+      const x = player.x + bx, y = player.y + by;
+      return x < 0 || y < 0 || x >= GRID || y >= GRID || solidAt(x, y);
+    }).length;
+    if (blockedSides === 3) attempt.closeCall = true;
     if (moved && nx === exitTile.x && ny === exitTile.y) {
       outcome = 'win'; playSound('win', 0.6);
+      if (levelSource === 'campaign' && levelIndex === 0) unlock('first-steps');
+      if (levelSource === 'daily') {
+        unlock('daily-ritual');
+        if ((stats.dailyAttempts[todayKey()] || 0) <= 1) unlock('one-shot');
+        if (!stats.dailyDays.includes(todayKey())) {
+          stats.dailyDays.push(todayKey()); saveStats();
+        }
+        if (stats.dailyDays.length >= 3) unlock('three-dawns');
+      }
+      if (levelSource === 'random') unlock('into-the-unknown');
+      if (levelSource === 'custom') unlock('guest');
+      if (levelSource === 'editor') unlock('cartographer');
+      if (attempt.closeCall) unlock('close-call');
+      if (spirits.some(sp =>
+          Math.abs(sp.x - player.x) + Math.abs(sp.y - player.y) === 1))
+        unlock('held-breath');
+      if (spirits.length && !attempt.sawSpirit) unlock('see-no-evil');
       if (levelKey) {
         completions[levelKey] = replay;
         try {
@@ -454,6 +564,8 @@ if (typeof document !== 'undefined') {
             JSON.stringify(completions));
         } catch {}
       }
+      if ([0, 1, 2, 3].every(i => completions[`campaign:${i}`]))
+        unlock('out-of-the-woods');
       screen = 'revealed'; // spirits show their true form, then next level
       transitionAt = now + NEXT_LEVEL_DELAY;
       busyUntil = transitionAt;
@@ -482,6 +594,9 @@ if (typeof document !== 'undefined') {
         lookPoint.x - (player.rx + 0.5) * TILE);
     }
     // Reveal/fade rocks, trees and disguised spirits with the cone.
+    if (screen === 'playing' &&
+        spirits.some(sp => inCone(player.x, player.y, lookAngle, sp.x, sp.y)))
+      attempt.sawSpirit = true;
     for (const o of [...obstacles, ...spirits]) {
       const target = inCone(player.x, player.y, lookAngle, o.x, o.y) ? 1 : 0;
       o.opacity += Math.sign(target - o.opacity) *
@@ -1176,6 +1291,7 @@ if (typeof document !== 'undefined') {
     else if (screen === 'paused') resumeGame();
     else if (!panels.howto.hidden) { showPanel(howtoReturn); playSound('click', 0.15); }
     else if (!panels.levels.hidden) { showPanel('menu'); playSound('click', 0.15); }
+    else if (!panels.achievements.hidden) { showPanel('menu'); playSound('click', 0.15); }
     else if (screen === 'editor') { toMenu(); playSound('click', 0.15); }
     else if (viewing) exitView();
     else playSound('blocked', 0.18);
@@ -1367,8 +1483,9 @@ if (typeof document !== 'undefined') {
     }
     return { codes, start, exit, spirits };
   }
-  function loadCustom(level, opts) {
+  function loadCustom(level, opts = {}) {
     customCodes = level;
+    levelSource = opts.source || 'custom';
     levelKey = `custom:${encodeLevel(level)}`;
     loadLevelData(levelToTiles(level), opts);
     syncUrlToLevel();
@@ -1448,7 +1565,7 @@ if (typeof document !== 'undefined') {
       editorStatus.textContent = 'The exit is not reachable from the start.';
       return;
     }
-    loadCustom(cloneEditor(editor), { fresh: true });
+    loadCustom(cloneEditor(editor), { fresh: true, source: 'editor' });
   });
   on('btn-editor-share', () => {
     if (!exitReachable(editor)) {
