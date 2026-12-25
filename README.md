@@ -1,6 +1,8 @@
-# Evil Forest
+# Evil Forest (plain-JS port)
 
+A framework-free port of the Construct 3 original at
 [ogbizi.com/evil-forest](https://ogbizi.com/evil-forest/)
+([iamogbz/evil-forest](https://github.com/iamogbz/evil-forest)).
 
 Find a way out of the forest. Don't let the spirits get you.
 They move only when you move. They follow only when hidden.
@@ -14,7 +16,7 @@ No build step, no dependencies.
 
 - **Arrows / WASD / on-screen D-pad** — move one tile. Grass and path are
   walkable; trees, rocks and spirits block, and a blocked press
-  still counts as a turn for the spirits
+  is not a move — the spirits get no turn from it
 - **Mouse / on-screen look pad** — look. Rocks and trees are only visible
   in the half-plane you are looking toward, within a few tiles,
   and a spirit you can see stays frozen in its disguise. A hidden
@@ -38,8 +40,7 @@ Four levels, extracted tile-for-tile from the original export's
 - `test.js` — `node test.js` checks the cone, pathfinding and
   that every level has a player, an exit and a walkable route
 
-### Attribution
-
-- [idea](https://en.wikipedia.org/wiki/Blink_(Doctor_Who))
-- [art](https://pixel-boy.itch.io/ninja-adventure-asset-pack)
-- [code](https://muse.ai/)
+Touch support, left as WIP in the original's last commit, is
+finished here with on-screen controls — a move D-pad (hold to
+keep stepping) and a look pad to aim the vision cone — after
+swipe gestures proved too finicky in play.

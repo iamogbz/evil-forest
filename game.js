@@ -332,13 +332,15 @@ if (typeof document !== 'undefined') {
     if (screen !== 'playing' || now < busyUntil || transitionAt) return;
     const nx = player.x + dx, ny = player.y + dy;
     // Grass and path are walkable; trees, rocks, spirits and the
-    // empty barrier tiles block. A blocked press still counts as
-    // a turn for the spirits.
+    // empty barrier tiles block. A blocked press is not a move:
+    // no movement, no sound the spirits can hunt, no turn for
+    // them. (It used to count, which let players bait hidden
+    // spirits by bumping a wall while standing still.)
     const moved = nx >= 0 && ny >= 0 && nx < GRID && ny < GRID &&
       !solidAt(nx, ny);
-    if (moved) { animate(player, nx, ny, now); playSound('step', 0.35); }
-    else playSound('blocked', 0.22);
     busyUntil = now + MOVE_MS;
+    if (!moved) { playSound('blocked', 0.22); return; }
+    animate(player, nx, ny, now); playSound('step', 0.35);
 
     // Spirits move only when you move, and follow only when hidden.
     for (const s of spirits) {
