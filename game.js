@@ -1082,14 +1082,8 @@ if (typeof document !== 'undefined') {
     for (let gy = 0; gy < GRID; gy++)
       for (let gx = 0; gx < GRID; gx++)
         drawGrass(gx * TILE, gy * TILE, TILE, gx, gy);
-    for (let gx = 0; gx < GRID; gx++) {
-      drawTree(gx * TILE, -TILE * 0.35, TILE, gx, 0);
-      if (gx % 2 === 0) drawTree(gx * TILE, VIEW - TILE * 1.05, TILE, gx, 7);
-    }
-    drawRock(TILE * 0.4, VIEW - TILE * 1.1, TILE, 0, 7);
-    drawRock(VIEW - TILE * 1.4, VIEW - TILE * 1.1, TILE, 7, 7);
-    drawSprite('player', 0, TILE * 0.35, VIEW - TILE * 1.25, TILE);
-    drawSpirit(VIEW - TILE * 1.35, VIEW - TILE * 1.35, TILE, 0.92);
+    drawSprite('player', 0, TILE * 0.35, VIEW - TILE * 1.05, TILE);
+    drawSpirit(VIEW - TILE * 1.35, VIEW - TILE * 1.05, TILE, 0.92);
     ctx.fillStyle = 'rgba(3,10,5,0.45)';
     ctx.fillRect(0, 0, VIEW, VIEW);
   }
@@ -1097,12 +1091,11 @@ if (typeof document !== 'undefined') {
   function drawExit() {
     ctx.fillStyle = '#e8f5e0';
     ctx.fillRect(0, 0, VIEW, VIEW);
-    drawText(['TADA!', '', 'You made it', 'out of the', '', 'EVIL FOREST'],
-      120, 24, '#000', 1.6);
-    drawSprite('player', 0, 132, 236, 24);
-    drawSprite('rock', 0, 356, 236, 24);
-    drawSprite('tree', 0, 356, 356, 24);
-    drawSprite('spirit', 0, 132, 356, 24);
+    drawText(['✨ CONGRATS ✨'], 120, 24, '#000', 1.6);
+    drawSprite('player', 0, 116, 372, 24);
+    drawSprite('tree', 0, 201, 372, 24);
+    drawSprite('rock', 0, 287, 372, 24);
+    drawSprite('spirit', 0, 372, 372, 24);
   }
 
   function drawLevel() {
