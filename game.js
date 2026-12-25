@@ -185,10 +185,68 @@ if (typeof document !== 'undefined') {
     toastQueue.push(ACHIEVEMENTS.find(a => a[0] === id));
     if (!toastShowing) showNextToast();
   }
-  // Retroactive: saved completions grant the escape achievements.
-  if (completions['campaign:0']) earned['first-steps'] ??= Date.now();
-  if ([0, 1, 2, 3].every(i => completions[`campaign:${i}`]))
-    earned['out-of-the-woods'] ??= Date.now();
+  // Backfill everything the saved record can prove. Runs at
+  // startup (see below); grants are silent, no toast.
+  function backfillAchievements() {
+    const grant = (id) => { earned[id] ??= Date.now(); };
+    // Unlocked past Level 1 proves it was escaped, even from
+    // before completions were recorded.
+    if (unlocked >= 1 || completions['campaign:0']) grant('first-steps');
+    if ([0, 1, 2, 3].every(i => completions[`campaign:${i}`]))
+      grant('out-of-the-woods');
+    // Saved paths prove Close call and Held breath exactly.
+    for (const [key, path] of Object.entries(completions)) {
+      if (!Array.isArray(path) || path.length < 2) continue;
+      let tiles = null;
+      if (key.startsWith('campaign:'))
+        tiles = LEVELS[Number(key.slice(9))]?.tiles;
+      else if (key.startsWith('custom:')) {
+        const level = decodeLevel(key.slice(7));
+        if (level) tiles = levelToTiles(level).tiles;
+      }
+      if (!tiles) continue;
+      const solid = new Set(tiles
+        .filter(t => ['tree', 'rock', 'empty'].includes(t.kind))
+        .map(t => t.y * GRID + t.x));
+      for (const snap of path) {
+        const spiritsAt = new Set(snap.spirits.map(sp => sp.y * GRID + sp.x));
+        const blocked = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([bx, by]) => {
+          const x = snap.x + bx, y = snap.y + by;
+          return x < 0 || y < 0 || x >= GRID || y >= GRID ||
+            solid.has(y * GRID + x) || spiritsAt.has(y * GRID + x);
+        }).length;
+        if (blocked === 3) grant('close-call');
+      }
+      const last = path[path.length - 1];
+      if (last.spirits.some(sp =>
+          Math.abs(sp.x - last.x) + Math.abs(sp.y - last.y) === 1))
+        grant('held-breath');
+    }
+    // Daily levels are date-seeded, so past dailies can be
+    // regenerated and matched against saved custom completions.
+    const dailyDays = new Set(stats.dailyDays);
+    for (let back = 0; back < 370; back++) {
+      const d = new Date();
+      d.setDate(d.getDate() - back);
+      let seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+      const rand = () => {
+        seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+      const code = encodeLevel(generateRandomLevel(rand));
+      if (completions[`custom:${code}`])
+        dailyDays.add(`${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`);
+    }
+    if (dailyDays.size >= 1) grant('daily-ritual');
+    if (dailyDays.size >= 3) grant('three-dawns');
+    stats.dailyDays = [...dailyDays];
+    saveStats();
+    try {
+      localStorage.setItem('evil-forest-achievements', JSON.stringify(earned));
+    } catch {}
+  }
   let levelSource = 'campaign'; // campaign|daily|random|custom|editor
   let attempt = { sawSpirit: false, closeCall: false };
   const todayKey = () => {
@@ -1728,6 +1786,7 @@ if (typeof document !== 'undefined') {
       if (level) { editor = cloneEditor(level); loadCustom(level); }
     }
   }
+  backfillAchievements();
   loadFromHash();
   // Editing/pasting a new level in the URL reloads it in place.
   // (Editor painting uses replaceState, which does not fire this.)
