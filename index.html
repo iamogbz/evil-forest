@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" type="image/png" href="icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
-<link rel="stylesheet" href="style.css?v=84">
+<link rel="stylesheet" href="style.css?v=85">
 </head>
 <body>
 <main id="wrap">
@@ -58,7 +58,9 @@
          Grass and path are fine; trees, rocks and spirits block.</p>
       <p><strong>Look</strong> with the mouse, the look pad, or Q/E.
          Rocks and trees are only visible where you are looking, and
-         a spirit you can see stays frozen in its disguise.</p>
+         a spirit you can see stays frozen in its disguise. A hidden
+         spirit beside you will step onto your tile and catch you,
+         so keep an eye on the ones close by.</p>
       <p>Menus work by keyboard and D-pad too: arrows move the
          highlight, Enter or a tap on the look pad selects, Tab
          cycles buttons, Escape goes back or pauses.</p>
@@ -87,7 +89,7 @@
 
     <section id="panel-lose" class="panel" hidden>
       <h2>The spirits have you</h2>
-      <p>Nowhere left to move.</p>
+      <p id="lose-reason">Nowhere left to move.</p>
       <button id="btn-retry" class="menu-btn primary">Try again</button>
       <button id="btn-view-lose" class="menu-btn">View attempt</button>
       <button id="btn-lose-editor" class="menu-btn" hidden>Level editor</button>
@@ -138,8 +140,8 @@
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 </script>
-<script src="levels.js?v=84"></script>
-  <script src="sounds.js?v=84"></script>
-<script src="game.js?v=84"></script>
+<script src="levels.js?v=85"></script>
+  <script src="sounds.js?v=85"></script>
+<script src="game.js?v=85"></script>
 </body>
 </html>

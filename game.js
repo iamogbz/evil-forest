@@ -13,7 +13,8 @@
  *           mouse / look pad to aim the vision cone ("look").
  * Rocks and trees (and the spirits disguised as them) are only
  * visible inside the cone; a spirit inside the cone is seen, so
- * it stays put — a hidden spirit steps toward you on your move.
+ * it stays put — a hidden spirit steps toward you on your move,
+ * and if that step lands on your tile, it catches you.
  */
 
 const VIEW = 512;          // canvas px (original viewport)
@@ -602,18 +603,24 @@ if (typeof document !== 'undefined') {
     animate(player, nx, ny, now); playSound('step', 0.35);
 
     // Spirits move only when you move, and follow only when hidden.
+    // A hidden spirit beside you steps onto your tile and catches
+    // you; one further away only closes in. (A diagonal spirit's
+    // step brings it beside you, not onto you — one move's grace.)
+    let caught = false;
     for (const s of spirits) {
       if (spiritSeen(s)) continue;
       const step = nextStep(s.x, s.y, player.x, player.y,
         (x, y) => solidAt(x, y, s));
-      // Spirits are solid and never take the player's tile: the
-      // failure state is being boxed in, not a death screen.
-      if (step && !(step[0] === player.x && step[1] === player.y)) {
+      if (step) {
         // Snap, never slide: the player's sliding vision cone can
         // sweep across a spirit mid-slide and catch it in motion.
         s.x = s.rx = step[0];
         s.y = s.ry = step[1];
         s.anim = null;
+        if (step[0] === player.x && step[1] === player.y) {
+          caught = true;
+          break; // it has you; the others need not move
+        }
         chooseDisguise(s); // re-blend for the new spot, still unseen
       }
     }
@@ -625,7 +632,16 @@ if (typeof document !== 'undefined') {
       return x < 0 || y < 0 || x >= GRID || y >= GRID || solidAt(x, y);
     }).length;
     if (blockedSides === 3) attempt.closeCall = true;
-    if (moved && nx === exitTile.x && ny === exitTile.y) {
+    if (caught) {
+      // Caught beats reaching the exit: the spirits get their
+      // move, even on the threshold. Reveal as on a win.
+      outcome = 'lose'; playSound('lose', 0.6);
+      document.getElementById('lose-reason').textContent =
+        'It caught you while you weren’t looking.';
+      screen = 'revealed';
+      transitionAt = now + NEXT_LEVEL_DELAY;
+      busyUntil = transitionAt;
+    } else if (moved && nx === exitTile.x && ny === exitTile.y) {
       outcome = 'win'; playSound('win', 0.6);
       if (levelSource === 'campaign' && levelIndex === 0) unlock('first-steps');
       if (levelSource === 'daily') {
@@ -660,6 +676,8 @@ if (typeof document !== 'undefined') {
       // No move on any side: spirits/obstacles (or the edge) box
       // the player in. Reveal the spirits just like a win.
       outcome = 'lose'; playSound('lose', 0.6);
+      document.getElementById('lose-reason').textContent =
+        'Nowhere left to move.';
       screen = 'revealed';
       transitionAt = now + NEXT_LEVEL_DELAY;
       busyUntil = transitionAt;
@@ -1162,8 +1180,11 @@ if (typeof document !== 'undefined') {
       // True form once revealed — but in the replay, a spirit
       // inside the cone shows its disguise, as it did in play;
       // only spirits outside the light show their real form.
+      // The spirit that caught you shares your tile and always
+      // shows its true form, never a tree standing on you.
       const kind = screen === 'revealed' &&
-          !(rp && inCone(rp.x, rp.y, rp.look, s.x, s.y))
+          !(rp && inCone(rp.x, rp.y, rp.look, s.x, s.y) &&
+            !(s.x === pTileX && s.y === pTileY))
         ? 'spirit' : s.kind;
       drawSprite(kind, 0, (s.rx ?? s.x) * TILE, (s.ry ?? s.y) * TILE, TILE,
         screen === 'revealed' ? 1 : s.opacity, { x: px, y: py });
@@ -1192,6 +1213,14 @@ if (typeof document !== 'undefined') {
       drawShadow(0, 0, TILE, 0.72);
       drawPlayer(0, 0, TILE);
       ctx.restore();
+      // A spirit that caught you shares your tile and would be
+      // hidden behind you: draw it over you, in true form, so
+      // the reveal and the replay show what got you.
+      for (const s of spiritList) {
+        if (s.x === pTileX && s.y === pTileY)
+          drawSprite('spirit', 0, s.x * TILE, s.y * TILE, TILE, 1,
+            { x: px, y: py });
+      }
       if (rp) {
         const label = `Replay · move ${rp.move}/${replay.length - 1}`;
         ctx.font = 'bold 17px monospace';

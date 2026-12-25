@@ -19,6 +19,14 @@ assert.deepStrictEqual(nextStep(0, 0, 2, 0, wall), [0, 1]);
 assert.strictEqual(nextStep(0, 0, 0, 0, wall), null);
 assert.strictEqual(nextStep(0, 0, 2, 0, () => true), null);
 
+// Catch rule: a hidden spirit beside the player steps onto the
+// player's tile (and catches them); a diagonal spirit's step only
+// brings it beside the player, and a spirit two tiles away only
+// closes in — neither catches yet.
+assert.deepStrictEqual(nextStep(3, 4, 4, 4, () => false), [4, 4]);
+assert.notDeepStrictEqual(nextStep(3, 3, 4, 4, () => false), [4, 4]);
+assert.notDeepStrictEqual(nextStep(2, 4, 4, 4, () => false), [4, 4]);
+
 // Every level: one player, one exit, spirits only in later levels,
 // and a walkable path from player to exit ignoring spirits.
 for (const level of LEVELS) {

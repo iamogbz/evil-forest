@@ -20,9 +20,10 @@ No build step, no dependencies.
 - **Mouse / on-screen look pad** — look. Rocks and trees are only visible
   in the half-plane you are looking toward, within a few tiles,
   and a spirit you can see stays frozen in its disguise. A hidden
-  spirit steps toward you whenever you move. Spirits are solid
-  and never take your tile — the failure state is being boxed in.
-  Reach the exit and they show their true form.
+  spirit steps toward you whenever you move, and a hidden spirit
+  beside you steps onto your tile and catches you. You can also
+  lose by being boxed in with nowhere left to move. Reach the
+  exit and they show their true form.
 - **Menus** — Play, Continue (highest unlocked level), level
   select and How to play on the main menu; pause with the HUD
   button, Esc or P (resume, restart, how to play, main menu);
