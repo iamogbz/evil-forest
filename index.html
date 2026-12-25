@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" type="image/png" href="icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
-<link rel="stylesheet" href="style.css?v=65">
+<link rel="stylesheet" href="style.css?v=66">
 </head>
 <body>
 <main id="wrap">
@@ -20,7 +20,7 @@
   </div>
 
   <div id="stage">
-    <canvas id="game" width="512" height="512" aria-label="Evil Forest game"></canvas>
+    <canvas id="game" width="512" height="512" tabindex="0" aria-label="Evil Forest game. Arrow keys move, Q and E look, Tab reaches the buttons, Escape pauses."></canvas>
 
     <section id="panel-menu" class="panel">
       <h1>Evil Forest</h1>
@@ -39,9 +39,12 @@
          look like rocks or trees — not all the trees are spirit.</p>
       <p><strong>Move</strong> with the arrow keys, WASD or the D-pad.
          Grass and path are fine; trees, rocks and spirits block.</p>
-      <p><strong>Look</strong> with the mouse or the look pad. Rocks and
-         trees are only visible where you are looking, and a spirit
-         you can see stays frozen in its disguise.</p>
+      <p><strong>Look</strong> with the mouse, the look pad, or Q/E.
+         Rocks and trees are only visible where you are looking, and
+         a spirit you can see stays frozen in its disguise.</p>
+      <p>Menus work by keyboard and D-pad too: arrows move the
+         highlight, Enter or a tap on the look pad selects, Tab
+         cycles buttons, Escape goes back or pauses.</p>
       <p>Reach the exit to finish the level.</p>
       <button id="btn-howto-back" class="menu-btn primary">Back</button>
     </section>
@@ -105,7 +108,7 @@
     </div>
     <div class="cluster">
       <span class="cluster-label">Look</span>
-      <div id="look-pad" role="slider" aria-label="Look direction">
+      <div id="look-pad" role="slider" tabindex="0" aria-label="Look direction. In menus, Enter confirms the highlighted button.">
         <div id="look-needle"></div><div id="look-knob"></div>
       </div>
     </div>
@@ -117,8 +120,8 @@
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 </script>
-<script src="levels.js?v=65"></script>
-  <script src="sounds.js?v=65"></script>
-<script src="game.js?v=65"></script>
+<script src="levels.js?v=66"></script>
+  <script src="sounds.js?v=66"></script>
+<script src="game.js?v=66"></script>
 </body>
 </html>

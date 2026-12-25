@@ -247,3 +247,10 @@ body { font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
   align-items: center;
   justify-content: center;
 }
+
+/* Keyboard/D-pad navigation focus. */
+button:focus-visible, #look-pad:focus-visible, #game:focus-visible {
+  outline: 3px solid #ffe9a8; outline-offset: 2px;
+  filter: brightness(1.25);
+}
+#game:focus { outline: 3px solid rgba(255,233,168,0.55); outline-offset: 2px; }

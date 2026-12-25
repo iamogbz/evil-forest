@@ -197,12 +197,20 @@ if (typeof document !== 'undefined') {
     for (const id of ['btn-pause-editor', 'btn-complete-editor',
                       'btn-lose-editor'])
       document.getElementById(id).hidden = !customCodes;
-    document.getElementById('controls').style.display =
-      ['playing', 'paused', 'revealed'].includes(screen) ? '' : 'none';
+    // Controls stay up everywhere: in menus the D-pad navigates
+    // and the look pad confirms; in play they move and look.
+    document.getElementById('controls').style.display = '';
+    const labels = document.querySelectorAll('.cluster-label');
+    if (labels[0]) labels[0].textContent =
+      screen === 'playing' ? 'Move' : screen === 'editor' ? 'Cursor' : 'Navigate';
+    if (labels[1]) labels[1].textContent =
+      screen === 'playing' ? 'Look' : screen === 'editor' ? 'Paint' : 'Select';
     const cont = document.getElementById('btn-continue');
     cont.hidden = unlocked === 0;
     cont.textContent = `Continue — ${levelName(unlocked)}`;
     refreshLevelSelect();
+    if (typeof focusPrimary === 'function')
+      requestAnimationFrame(() => focusPrimary(name));
   }
   function toMenu() { screen = 'menu'; showPanel('menu'); }
   function pauseGame() {
@@ -960,16 +968,152 @@ if (typeof document !== 'undefined') {
   const KEYS = {
     ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
     w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0],
+    W: [0, -1], S: [0, 1], A: [-1, 0], D: [1, 0],
   };
+
+  // ---------- keyboard / D-pad navigation ----------
+  // Every screen is navigable without a pointer: arrows/WASD (or
+  // the on-screen D-pad) move focus spatially, Tab cycles, Enter
+  // or Space (or tapping the look pad) confirms, Escape goes
+  // back. Focus moves, confirms and dead ends each have a cue:
+  // soft click, click, blocked thud. In play, arrows move the
+  // player until Tab puts focus on the HUD; Q/E turn the look.
+  const isVisible = (el) =>
+    !el.hidden && !el.disabled && el.getClientRects().length > 0;
+  function focusables() {
+    const els = [...document.querySelectorAll(
+      '.panel button, #hud button, #editor-bar button, #btn-view-back, #look-pad')];
+    return els.filter(isVisible);
+  }
+  function focusEl(el) {
+    if (!el) return false;
+    el.focus({ preventScroll: true });
+    return document.activeElement === el;
+  }
+  function focusPrimary(panelName) {
+    if (screen === 'playing') {
+      if (document.activeElement?.tagName === 'BUTTON')
+        document.activeElement.blur();
+      return;
+    }
+    if (screen === 'editor') { focusEl(canvas); return; }
+    const pool = focusables();
+    const primary = pool.find(el => el.classList.contains('primary')) ||
+      pool.find(el => el.id === 'btn-view-back') || pool[0];
+    focusEl(primary);
+  }
+  function navigateFocus(dx, dy) {
+    const pool = focusables();
+    if (!pool.length) { playSound('blocked', 0.18); return; }
+    const cur = pool.includes(document.activeElement)
+      ? document.activeElement : null;
+    if (!cur) {
+      if (focusEl(pool.find(el => el.classList.contains('primary')) || pool[0]))
+        playSound('click', 0.15);
+      return;
+    }
+    if (dy !== 0) {
+      // Vertical moves follow reading order, so a menu column
+      // (and the level row inside it) is walked top to bottom.
+      const next = pool[pool.indexOf(cur) + dy];
+      if (next && focusEl(next)) playSound('click', 0.15);
+      else playSound('blocked', 0.18);
+      return;
+    }
+    const r = cur.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let best = null, bestScore = Infinity;
+    for (const el of pool) {
+      if (el === cur) continue;
+      const b = el.getBoundingClientRect();
+      const ex = b.left + b.width / 2 - cx, ey = b.top + b.height / 2 - cy;
+      const along = ex * dx + ey * dy;
+      if (along <= 4) continue;
+      const across = Math.abs(ex * dy - ey * dx);
+      const score = along + across * 2.5;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (best && focusEl(best)) playSound('click', 0.15);
+    else playSound('blocked', 0.18); // dead end in that direction
+  }
+  function cycleFocus(backwards) {
+    const pool = focusables();
+    if (screen === 'editor') pool.unshift(canvas);
+    if (!pool.length) return;
+    const i = pool.indexOf(document.activeElement);
+    if (screen === 'playing' && i >= 0 &&
+        (backwards ? i === 0 : i === pool.length - 1)) {
+      document.activeElement.blur(); // Tab past the HUD returns to the game
+      playSound('click', 0.15);
+      return;
+    }
+    const next = pool[(i + (backwards ? -1 : 1) + pool.length) % pool.length];
+    if (focusEl(next)) playSound('click', 0.15);
+  }
+  function moveEditorCursor(dx, dy) {
+    const x = Math.min(GRID - 1, Math.max(0, editorCursor % GRID + dx));
+    const y = Math.min(GRID - 1,
+      Math.max(0, Math.floor(editorCursor / GRID) + dy));
+    const next = y * GRID + x;
+    if (next === editorCursor) { playSound('blocked', 0.18); return; }
+    editorCursor = next;
+    playSound('click', 0.12);
+  }
+  function confirmFocused() {
+    if (screen === 'editor' &&
+        !document.activeElement?.closest?.('#editor-bar')) {
+      strokeTiles = new Set();
+      paintTile(editorCursor, true);
+      syncEditorUrl();
+      playSound('click', 0.25);
+      return;
+    }
+    const el = document.activeElement;
+    if (el && el.tagName === 'BUTTON' && isVisible(el)) { el.click(); return; }
+    const pool = focusables();
+    const primary = pool.find(b => b.classList.contains('primary')) || pool[0];
+    if (primary && primary.tagName === 'BUTTON') primary.click();
+    else playSound('blocked', 0.18);
+  }
+  function goBack() {
+    if (screen === 'playing') pauseGame();
+    else if (screen === 'paused') resumeGame();
+    else if (!panels.howto.hidden) { showPanel(howtoReturn); playSound('click', 0.15); }
+    else if (screen === 'editor') { toMenu(); playSound('click', 0.15); }
+    else if (screen === 'revealed' &&
+             !document.getElementById('btn-view-back').hidden)
+      document.getElementById('btn-view-back').click();
+    else playSound('blocked', 0.18);
+  }
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { start(); return; }
-    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
-      if (screen === 'playing') pauseGame();
-      else if (screen === 'paused') resumeGame();
+    if (e.key === 'Tab') { e.preventDefault(); cycleFocus(e.shiftKey); return; }
+    if (e.key === 'Escape' || ((e.key === 'p' || e.key === 'P') &&
+        (screen === 'playing' || screen === 'paused'))) {
+      e.preventDefault(); goBack(); return;
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (screen === 'playing' &&
+          document.activeElement?.tagName !== 'BUTTON') return;
+      confirmFocused();
+      return;
+    }
+    if ((e.key === 'q' || e.key === 'Q' || e.key === 'e' || e.key === 'E' ||
+         e.key === ',' || e.key === '.') && screen === 'playing') {
+      const dir = (e.key === 'q' || e.key === 'Q' || e.key === ',') ? -1 : 1;
+      lookAngle += dir * Math.PI / 12; // 15 degrees a press
+      lookPoint = null;
+      playSound('click', 0.1);
       return;
     }
     const move = KEYS[e.key];
-    if (move) { e.preventDefault(); tryMove(move[0], move[1]); }
+    if (!move) return;
+    e.preventDefault();
+    const onButton = document.activeElement?.tagName === 'BUTTON' ||
+      document.activeElement?.id === 'look-pad';
+    if (screen === 'playing' && !onButton) tryMove(move[0], move[1]);
+    else if (screen === 'editor' && !onButton) moveEditorCursor(move[0], move[1]);
+    else navigateFocus(move[0], move[1]);
   });
 
   function canvasPoint(e) {
@@ -1270,6 +1414,7 @@ if (typeof document !== 'undefined') {
     setTimeout(() => { btn.textContent = old; }, 1500);
   });
   let painting = false;
+  let editorCursor = 0; // keyboard/D-pad cursor tile in the editor
   let strokeTiles = new Set();
   const markerAt = (i) => i === editor.start || i === editor.exit ||
     editor.spirits.includes(i);
@@ -1278,7 +1423,9 @@ if (typeof document !== 'undefined') {
     const x = Math.floor((e.clientX - r.left) / r.width * GRID);
     const y = Math.floor((e.clientY - r.top) / r.height * GRID);
     if (x < 0 || y < 0 || x >= GRID || y >= GRID) return;
-    const i = y * GRID + x;
+    paintTile(y * GRID + x, isDown);
+  }
+  function paintTile(i, isDown) {
     if (strokeTiles.has(i)) return; // one action per tile per stroke
     strokeTiles.add(i);
     if (editorTool === 'player' || editorTool === 'exit' ||
@@ -1347,6 +1494,11 @@ if (typeof document !== 'undefined') {
       Math.floor(editor.start / GRID) * TILE, TILE, 'Down');
     drawExitPortal((editor.exit % GRID) * TILE,
       Math.floor(editor.exit / GRID) * TILE, TILE);
+    // Keyboard/D-pad cursor.
+    ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = 3;
+    ctx.strokeRect((editorCursor % GRID) * TILE + 2,
+      Math.floor(editorCursor / GRID) * TILE + 2, TILE - 4, TILE - 4);
+    ctx.lineWidth = 1;
   }
   // Editor state lives in the URL so a refresh loses nothing.
   function loadFromHash() {
@@ -1376,7 +1528,10 @@ if (typeof document !== 'undefined') {
       const now = performance.now();
       if (now - lastStep < 90) return; // pointer + touch both fire
       lastStep = now;
-      tryMove(dx, dy);
+      if (screen === 'playing') tryMove(dx, dy);
+      else if (screen === 'editor' && !document.activeElement?.closest?.('#editor-bar'))
+        moveEditorCursor(dx, dy);
+      else navigateFocus(dx, dy);
     };
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
@@ -1412,6 +1567,7 @@ if (typeof document !== 'undefined') {
   let looking = false;
   lookPad.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    if (screen !== 'playing') { confirmFocused(); return; }
     looking = true;
     lookPad.setPointerCapture(e.pointerId);
     aimLook(e);
@@ -1419,7 +1575,9 @@ if (typeof document !== 'undefined') {
   lookPad.addEventListener('pointermove', (e) => { if (looking) aimLook(e); });
   const endLook = () => { looking = false; };
   lookPad.addEventListener('touchstart', (e) => {
-    e.preventDefault(); looking = true; aimLook(e.changedTouches[0]);
+    e.preventDefault();
+    if (screen !== 'playing') { confirmFocused(); return; }
+    looking = true; aimLook(e.changedTouches[0]);
   }, { passive: false });
   lookPad.addEventListener('touchmove', (e) => {
     e.preventDefault(); if (looking) aimLook(e.changedTouches[0]);
