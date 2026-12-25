@@ -843,11 +843,15 @@ if (typeof document !== 'undefined') {
     ellipse(x + 24 * u, y + 48 * u, 9 * u, 4 * u, 'rgba(90,160,90,0.55)'); // moss
     ctx.globalAlpha = 1;
   }
-  function drawSpirit(x, y, size, opacity = 1) {
+  function drawSpirit(x, y, size, opacity = 1, faceFrom) {
     {
-      const sdir = Math.abs(Math.cos(lookAngle)) > Math.abs(Math.sin(lookAngle))
-        ? (Math.cos(lookAngle) > 0 ? 'Left' : 'Right')
-        : (Math.sin(lookAngle) > 0 ? 'Up' : 'Down');
+      // Spirits always look toward the player, wherever they
+      // stand relative to them.
+      const dx = faceFrom ? faceFrom.x - x / TILE : 0;
+      const dy = faceFrom ? faceFrom.y - y / TILE : 1;
+      const sdir = Math.abs(dx) > Math.abs(dy)
+        ? (dx > 0 ? 'Right' : 'Left')
+        : (dy > 0 ? 'Down' : 'Up');
       const simg = px['spirit' + sdir][Math.floor(frameNow / 220) % 4];
       if (simg.complete && simg.naturalWidth) {
       const u = size / 64;
@@ -1057,7 +1061,7 @@ if (typeof document !== 'undefined') {
     ctx.drawImage(img, x + (size - w) / 2, y + size * 0.80 - h / 2, w, h);
     ctx.restore();
   }
-  function drawSprite(kind, frame, x, y, size, opacity = 1) {
+  function drawSprite(kind, frame, x, y, size, opacity = 1, faceFrom) {
     if (['tree', 'rock', 'empty', 'spirit'].includes(kind))
       drawShadow(x, y, size, kind === 'spirit' ? 0.8 : 1.05, opacity);
     const gx = Math.round(x / TILE), gy = Math.round(y / TILE);
@@ -1066,7 +1070,7 @@ if (typeof document !== 'undefined') {
     else if (kind === 'empty') drawBarrier(x, y, size, gx, gy);
     else if (kind === 'tree') drawTree(x, y, size, gx, gy, opacity);
     else if (kind === 'rock') drawRock(x, y, size, gx, gy, opacity);
-    else if (kind === 'spirit') drawSpirit(x, y, size, opacity);
+    else if (kind === 'spirit') drawSpirit(x, y, size, opacity, faceFrom);
     else if (kind === 'player') drawPlayer(x, y, size);
   }
 
@@ -1082,8 +1086,14 @@ if (typeof document !== 'undefined') {
     for (let gy = 0; gy < GRID; gy++)
       for (let gx = 0; gx < GRID; gx++)
         drawGrass(gx * TILE, gy * TILE, TILE, gx, gy);
-    drawSprite('player', 0, TILE * 0.35, VIEW - TILE * 1.05, TILE);
-    drawSpirit(VIEW - TILE * 1.35, VIEW - TILE * 1.05, TILE, 0.92);
+    for (let gx = 0; gx < GRID; gx++) {
+      drawTree(gx * TILE, -TILE * 0.35, TILE, gx, 0);
+      if (gx % 2 === 0) drawTree(gx * TILE, VIEW - TILE * 1.05, TILE, gx, 7);
+    }
+    drawRock(TILE * 0.4, VIEW - TILE * 1.1, TILE, 0, 7);
+    drawRock(VIEW - TILE * 1.4, VIEW - TILE * 1.1, TILE, 7, 7);
+    drawSprite('player', 0, TILE * 0.35, VIEW - TILE * 1.25, TILE);
+    drawSpirit(VIEW - TILE * 1.35, VIEW - TILE * 1.35, TILE, 0.92);
     ctx.fillStyle = 'rgba(3,10,5,0.45)';
     ctx.fillRect(0, 0, VIEW, VIEW);
   }
@@ -1091,11 +1101,12 @@ if (typeof document !== 'undefined') {
   function drawExit() {
     ctx.fillStyle = '#e8f5e0';
     ctx.fillRect(0, 0, VIEW, VIEW);
-    drawText(['✨ CONGRATS ✨'], 120, 24, '#000', 1.6);
-    drawSprite('player', 0, 116, 372, 24);
-    drawSprite('tree', 0, 201, 372, 24);
-    drawSprite('rock', 0, 287, 372, 24);
-    drawSprite('spirit', 0, 372, 372, 24);
+    drawText(['TADA!', '', 'You made it', 'out of the', '', 'EVIL FOREST'],
+      120, 24, '#000', 1.6);
+    drawSprite('player', 0, 132, 236, 24);
+    drawSprite('rock', 0, 356, 236, 24);
+    drawSprite('tree', 0, 356, 356, 24);
+    drawSprite('spirit', 0, 132, 356, 24);
   }
 
   function drawLevel() {
@@ -1137,7 +1148,7 @@ if (typeof document !== 'undefined') {
           !(rp && inCone(rp.x, rp.y, rp.look, s.x, s.y))
         ? 'spirit' : s.kind;
       drawSprite(kind, 0, (s.rx ?? s.x) * TILE, (s.ry ?? s.y) * TILE, TILE,
-        screen === 'revealed' ? 1 : s.opacity);
+        screen === 'revealed' ? 1 : s.opacity, { x: px, y: py });
     }
     drawExitPortal(exitTile.x * TILE, exitTile.y * TILE, TILE);
     if (screen === 'revealed') {
