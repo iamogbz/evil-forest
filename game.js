@@ -125,8 +125,17 @@ if (typeof document !== 'undefined') {
   let outcome = null; // 'win' | 'lose' once revealed
   // Replay recording: a snapshot at level start and after every
   // move — player tile, look angle, spirit tiles and disguises.
-  // View level plays it back over the revealed forest.
+  // View escape plays it back over the revealed forest.
   let replay = [];
+  let levelKey = null; // campaign:N or custom:<code>
+  // Completed levels remember their most recent escape path;
+  // revisiting one shows the complete screen, and View escape
+  // replays that path. Restarting plays it fresh.
+  let completions = {};
+  try {
+    completions = JSON.parse(
+      localStorage.getItem('evil-forest-completions') || '{}');
+  } catch { completions = {}; }
   let replaying = false;
   let replayStart = 0;
   const snapshot = () => ({
@@ -196,7 +205,7 @@ if (typeof document !== 'undefined') {
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
     editor = generateRandomLevel(rand);
-    loadCustom(cloneEditor(editor));
+    loadCustom(cloneEditor(editor), { fresh: true });
   });
   levelSelect.appendChild(dailyBtn);
   const randomBtn = document.createElement('button');
@@ -206,7 +215,7 @@ if (typeof document !== 'undefined') {
   randomBtn.setAttribute('aria-label', 'Play a random level');
   randomBtn.addEventListener('click', () => {
     editor = generateRandomLevel();
-    loadCustom(cloneEditor(editor));
+    loadCustom(cloneEditor(editor), { fresh: true });
   });
   levelSelect.appendChild(randomBtn);
   refreshLevelSelect();
@@ -266,14 +275,14 @@ if (typeof document !== 'undefined') {
     else pauseGame();
   });
   on('btn-resume', resumeGame);
-  on('btn-restart', () => customCodes ? loadCustom(customCodes) : loadLevel(levelIndex));
-  on('btn-pause-restart', () => customCodes ? loadCustom(customCodes) : loadLevel(levelIndex));
+  on('btn-restart', () => customCodes ? loadCustom(customCodes, { fresh: true }) : loadLevel(levelIndex, { fresh: true }));
+  on('btn-pause-restart', () => customCodes ? loadCustom(customCodes, { fresh: true }) : loadLevel(levelIndex, { fresh: true }));
   on('btn-quit', toMenu);
   on('btn-next', () => loadLevel(levelIndex + 1));
-  on('btn-replay', () => customCodes ? loadCustom(customCodes) : loadLevel(levelIndex));
+  on('btn-replay', () => customCodes ? loadCustom(customCodes, { fresh: true }) : loadLevel(levelIndex, { fresh: true }));
   on('btn-complete-menu', toMenu);
   let viewReturn = 'complete';
-  let viewing = false; // in View level; pause button returns to its menu
+  let viewing = false; // in View escape; pause button returns to its menu
   const viewLevel = (from) => () => {
     viewReturn = from; screen = 'revealed'; viewing = true; showPanel(null);
     replaying = replay.length > 1;
@@ -282,7 +291,7 @@ if (typeof document !== 'undefined') {
   on('btn-view-complete', viewLevel('complete'));
   on('btn-view-lose', viewLevel('lose'));
   on('btn-view-exit', viewLevel('exit'));
-  // No Back button in View level: the HUD pause button returns
+  // No Back button in View escape: the HUD pause button returns
   // to the menu the view came from (complete / lose / exit).
   function exitView() {
     replaying = false; viewing = false;
@@ -293,11 +302,30 @@ if (typeof document !== 'undefined') {
   on('btn-again', () => { levelIndex = 0; loadLevel(0); });
   on('btn-exit-menu', toMenu);
 
-  function loadLevel(index) {
+  function loadLevel(index, opts) {
     levelIndex = index;
     customCodes = null;
-    loadLevelData(LEVELS[index]);
+    levelKey = `campaign:${index}`;
+    loadLevelData(LEVELS[index], opts);
     syncUrlToLevel();
+  }
+  function showComplete() {
+    if (customCodes) {
+      screen = 'complete';
+      document.getElementById('complete-title').textContent = 'Level complete';
+      document.getElementById('btn-next').hidden = true;
+      document.getElementById('btn-share-complete').hidden = false;
+      showPanel('complete');
+      return;
+    }
+    document.getElementById('btn-next').hidden = false;
+    document.getElementById('btn-share-complete').hidden = true;
+    if (levelIndex + 1 < LEVELS.length) {
+      screen = 'complete';
+      document.getElementById('complete-title').textContent =
+        `${levelName(levelIndex)} complete`;
+      showPanel('complete');
+    } else { screen = 'exit'; showPanel('exit'); }
   }
   // The URL always encodes the currently loaded level, so the
   // share button (and a copied address bar) match what is playing.
@@ -305,7 +333,7 @@ if (typeof document !== 'undefined') {
     history.replaceState(null, '',
       `${location.pathname}#level=${encodeLevel(currentLevelModel())}`);
   }
-  function loadLevelData(level) {
+  function loadLevelData(level, opts = {}) {
     ground = []; obstacles = []; spirits = [];
     for (const t of level.tiles) {
       if (t.player) {
@@ -322,11 +350,25 @@ if (typeof document !== 'undefined') {
       }
     }
     for (const s of spirits) chooseDisguise(s);
-    screen = 'playing';
     replaying = false; viewing = false;
-    replay = [snapshot()];
     busyUntil = 0;
     transitionAt = 0;
+    const saved = !opts.fresh && levelKey && completions[levelKey];
+    if (saved && saved.length > 1) {
+      // Already escaped: show the complete screen over the
+      // revealed forest, final positions from the saved path.
+      replay = saved;
+      const last = saved[saved.length - 1];
+      player = { x: last.x, y: last.y, rx: last.x, ry: last.y, anim: null };
+      lookAngle = last.look;
+      spirits = last.spirits.map(sp => ({
+        x: sp.x, y: sp.y, rx: sp.x, ry: sp.y,
+        kind: sp.kind, opacity: 1, anim: null }));
+      showComplete();
+      return;
+    }
+    screen = 'playing';
+    replay = [snapshot()];
     showPanel(null);
   }
 
@@ -412,6 +454,13 @@ if (typeof document !== 'undefined') {
     replay.push(snapshot());
     if (moved && nx === exitTile.x && ny === exitTile.y) {
       outcome = 'win'; playSound('win', 0.6);
+      if (levelKey) {
+        completions[levelKey] = replay;
+        try {
+          localStorage.setItem('evil-forest-completions',
+            JSON.stringify(completions));
+        } catch {}
+      }
       screen = 'revealed'; // spirits show their true form, then next level
       transitionAt = now + NEXT_LEVEL_DELAY;
       busyUntil = transitionAt;
@@ -453,26 +502,11 @@ if (typeof document !== 'undefined') {
         return;
       }
       outcome = null;
-      if (customCodes) {
-        screen = 'complete';
-        document.getElementById('complete-title').textContent = 'Level complete';
-        document.getElementById('btn-next').hidden = true;
-        document.getElementById('btn-share-complete').hidden = false;
-        showPanel('complete');
-        return;
-      }
-      document.getElementById('btn-next').hidden = false;
-      document.getElementById('btn-share-complete').hidden = true;
-      if (levelIndex + 1 > unlocked) {
+      if (!customCodes && levelIndex + 1 > unlocked) {
         unlocked = Math.min(LEVELS.length - 1, levelIndex + 1);
         localStorage.setItem('evil-forest-unlocked', String(unlocked));
       }
-      if (levelIndex + 1 < LEVELS.length) {
-        screen = 'complete';
-        document.getElementById('complete-title').textContent =
-          `${levelName(levelIndex)} complete`;
-        showPanel('complete');
-      } else { screen = 'exit'; showPanel('exit'); }
+      showComplete();
     }
   }
 
@@ -925,7 +959,7 @@ if (typeof document !== 'undefined') {
       if (t.kind === 'path') drawPath(t.x * TILE, t.y * TILE, TILE, t.x, t.y);
 
     // Obstacles are cone-only during play; once the level ends
-    // (revealed / View level) every obstacle shows, so the
+    // (revealed / View escape) every obstacle shows, so the
     // level's full shape reads without affecting gameplay.
     for (const o of obstacles) {
       const op = screen === 'revealed' ? 1 : o.opacity;
@@ -1345,9 +1379,10 @@ if (typeof document !== 'undefined') {
     }
     return { codes, start, exit, spirits };
   }
-  function loadCustom(level) {
+  function loadCustom(level, opts) {
     customCodes = level;
-    loadLevelData(levelToTiles(level));
+    levelKey = `custom:${encodeLevel(level)}`;
+    loadLevelData(levelToTiles(level), opts);
     syncUrlToLevel();
   }
   function exitReachable(level) {
@@ -1425,7 +1460,7 @@ if (typeof document !== 'undefined') {
       editorStatus.textContent = 'The exit is not reachable from the start.';
       return;
     }
-    loadCustom(cloneEditor(editor));
+    loadCustom(cloneEditor(editor), { fresh: true });
   });
   on('btn-editor-share', () => {
     if (!exitReachable(editor)) {

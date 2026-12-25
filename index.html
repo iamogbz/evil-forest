@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <link rel="icon" type="image/png" href="icons/icon-512.png">
 <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
-<link rel="stylesheet" href="style.css?v=70">
+<link rel="stylesheet" href="style.css?v=71">
 </head>
 <body>
 <main id="wrap">
@@ -61,7 +61,7 @@
     <section id="panel-complete" class="panel" hidden>
       <h2 id="complete-title">Level complete</h2>
       <button id="btn-next" class="menu-btn primary">Next level</button>
-      <button id="btn-view-complete" class="menu-btn">View level</button>
+      <button id="btn-view-complete" class="menu-btn">View escape</button>
       <button id="btn-replay" class="menu-btn">Restart level</button>
       <button id="btn-share-complete" class="menu-btn" hidden>Copy share link</button>
       <button id="btn-complete-editor" class="menu-btn" hidden>Level editor</button>
@@ -72,14 +72,14 @@
       <h2>The spirits have you</h2>
       <p>Nowhere left to move.</p>
       <button id="btn-retry" class="menu-btn primary">Try again</button>
-      <button id="btn-view-lose" class="menu-btn">View level</button>
+      <button id="btn-view-lose" class="menu-btn">View attempt</button>
       <button id="btn-lose-editor" class="menu-btn" hidden>Level editor</button>
       <button id="btn-lose-menu" class="menu-btn">Main menu</button>
     </section>
     <section id="panel-exit" class="panel" hidden>
       <h2>You made it out!</h2>
       <button id="btn-again" class="menu-btn primary">Play again</button>
-      <button id="btn-view-exit" class="menu-btn">View level</button>
+      <button id="btn-view-exit" class="menu-btn">View escape</button>
       <button id="btn-exit-menu" class="menu-btn">Main menu</button>
     </section>
   </div>
@@ -119,8 +119,8 @@
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
 </script>
-<script src="levels.js?v=70"></script>
-  <script src="sounds.js?v=70"></script>
-<script src="game.js?v=70"></script>
+<script src="levels.js?v=71"></script>
+  <script src="sounds.js?v=71"></script>
+<script src="game.js?v=71"></script>
 </body>
 </html>
