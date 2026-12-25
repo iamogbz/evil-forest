@@ -1,7 +1,8 @@
 'use strict';
 // Run: node test.js
 const assert = require('assert');
-const { inCone, nextStep } = require('./game.js');
+const { inCone, nextStep, AVATARS, avatarsAvailableFor,
+  avatarUnlockAt } = require('./game.js');
 const fs = require('fs');
 const LEVELS = JSON.parse(fs.readFileSync('./levels.js', 'utf8')
   .replace(/^[\s\S]*?const LEVELS = /, '').replace(/;\s*$/, ''));
@@ -47,4 +48,40 @@ for (const level of LEVELS) {
   }
   console.log(level.name, 'ok — spirits:', level.tiles.filter(t => t.spirit).length);
 }
+// Avatars: every character present once, unique generated names
+// with no numbered duplicates, harmless Princess first.
+assert.strictEqual(AVATARS.length, 97);
+assert.strictEqual(new Set(AVATARS.map(a => a.id)).size, AVATARS.length);
+assert.strictEqual(new Set(AVATARS.map(a => a.label)).size, AVATARS.length);
+assert.strictEqual(AVATARS[0].label, 'Princess');
+for (const { label } of AVATARS)
+  assert(!/\d$/.test(label), `numbered avatar name: ${label}`);
+
+// Avatar unlocks: 1 + ceil(earned * characters / achievements),
+// tied to the current counts, capped at every character.
+const C = AVATARS.length, A = 13;
+assert.strictEqual(avatarsAvailableFor(0, C, A), 1); // Princess only
+assert.strictEqual(avatarsAvailableFor(1, C, A), 1 + Math.ceil(C / A));
+assert.strictEqual(avatarsAvailableFor(A, C, A), C); // all of them
+assert.strictEqual(avatarsAvailableFor(A + 5, C, A), C); // capped
+for (let earned = 1; earned <= A; earned++)
+  assert(avatarsAvailableFor(earned, C, A) >
+    avatarsAvailableFor(earned - 1, C, A),
+    `achievement ${earned} unlocks more avatars`);
+// The unlock threshold shown on a locked character agrees with
+// the availability formula at every grid position.
+for (let i = 0; i < C; i++) {
+  const need = avatarUnlockAt(i, C, A);
+  assert(i < avatarsAvailableFor(need, C, A),
+    `avatar ${i} available at ${need} achievements`);
+  if (need > 0)
+    assert(i >= avatarsAvailableFor(need - 1, C, A),
+      `avatar ${i} still locked at ${need - 1} achievements`);
+}
+// Formula follows whatever counts it is given, not fixed figures.
+assert.strictEqual(avatarsAvailableFor(1, 10, 4), 1 + Math.ceil(10 / 4));
+assert.strictEqual(avatarsAvailableFor(4, 10, 4), 10);
+console.log('avatars ok —', C, 'characters,',
+  avatarsAvailableFor(1, C, A), 'available at 1 achievement');
+
 console.log('all tests passed');
