@@ -142,7 +142,7 @@ if (typeof document !== 'undefined') {
     ['first-steps', 'First steps', 'Escape Level 1', '\u2605'],
     ['out-of-the-woods', 'Out of the woods', 'Escape all four campaign levels', '\u2726'],
     ['daily-ritual', 'Daily ritual', 'Escape a daily level', '\u2600'],
-    ['one-shot', 'One shot', 'Escape a level on the first try', '\u25CE'],
+    ['one-shot', 'One shot', 'Escape a daily level on the first try', '\u25CE'],
     ['three-dawns', 'Three dawns', 'Escape daily levels on three different days', '\u2600\u2600\u2600'],
     ['into-the-unknown', 'Into the unknown', 'Escape a random level', '?'],
     ['guest', 'Guest in the forest', 'Escape a shared level', '\u2691'],
@@ -236,11 +236,11 @@ if (typeof document !== 'undefined') {
         return ((t ^ t >>> 14) >>> 0) / 4294967296;
       };
       const code = encodeLevel(generateRandomLevel(rand));
-      if (completions[`custom:${code}`])
+      if (completions[`custom:${code}`]) {
         dailyDays.add(`${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`);
+        if (stats.attempts[`custom:${code}`] === 1) grant('one-shot');
+      }
     }
-    for (const key of Object.keys(completions))
-      if (stats.attempts[key] === 1) grant('one-shot');
     if (dailyDays.size >= 1) grant('daily-ritual');
     if (dailyDays.size >= 3) grant('three-dawns');
     stats.dailyDays = [...dailyDays];
@@ -603,9 +603,9 @@ if (typeof document !== 'undefined') {
     if (moved && nx === exitTile.x && ny === exitTile.y) {
       outcome = 'win'; playSound('win', 0.6);
       if (levelSource === 'campaign' && levelIndex === 0) unlock('first-steps');
-      if ((stats.attempts[levelKey] || 0) <= 1) unlock('one-shot');
       if (levelSource === 'daily') {
         unlock('daily-ritual');
+        if ((stats.attempts[levelKey] || 0) <= 1) unlock('one-shot');
         if (!stats.dailyDays.includes(todayKey())) {
           stats.dailyDays.push(todayKey()); saveStats();
         }
