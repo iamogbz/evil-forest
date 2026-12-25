@@ -139,19 +139,19 @@ if (typeof document !== 'undefined') {
   // Achievements: a small set, no grind. Earned ones persist;
   // a toast announces each unlock without blocking play.
   const ACHIEVEMENTS = [
-    ['first-steps', 'First steps', 'Escape Level 1', '\u2605'],
-    ['out-of-the-woods', 'Out of the woods', 'Escape all four campaign levels', '\u2726'],
-    ['daily-ritual', 'Daily ritual', 'Escape a daily level', '\u2600'],
-    ['one-shot', 'One shot', 'Escape a daily level on the first try', '\u25CE'],
-    ['three-dawns', 'Three dawns', 'Escape daily levels on three different days', '\u2600\u2600\u2600'],
-    ['into-the-unknown', 'Into the unknown', 'Escape a random level', '?'],
-    ['guest', 'Guest in the forest', 'Escape a shared level', '\u2691'],
-    ['cartographer', 'Cartographer', 'Escape a level you built in the editor', '\u270E'],
-    ['close-call', 'Close call', 'Escape after being boxed in on three sides', '\u26A0'],
-    ['held-breath', 'Held breath', 'Escape with a spirit on an adjacent tile', '\u2766'],
-    ['see-no-evil', 'See no evil', 'Escape without ever shining your light on a spirit', '\u25D0'],
-    ['wall-whisperer', 'Wall whisperer', 'Bump into walls 25 times', '\u25A6'],
-    ['relive-it', 'Relive it', 'Watch a full View escape replay', '\u21BA'],
+    ['first-steps', 'First steps', 'Escape Level 1', 'playerDown'],
+    ['out-of-the-woods', 'Out of the woods', 'Escape all four campaign levels', 'tree'],
+    ['daily-ritual', 'Daily ritual', 'Escape a daily level', 'exit'],
+    ['one-shot', 'One shot', 'Escape a daily level on the first try', 'playerRight'],
+    ['three-dawns', 'Three dawns', 'Escape daily levels on three different days', 'tree'],
+    ['into-the-unknown', 'Into the unknown', 'Escape a random level', 'rock'],
+    ['guest', 'Guest in the forest', 'Escape a shared level', 'path'],
+    ['cartographer', 'Cartographer', 'Escape a level you built in the editor', 'barrier'],
+    ['close-call', 'Close call', 'Escape after being boxed in on three sides', 'spiritDown'],
+    ['held-breath', 'Held breath', 'Escape with a spirit on an adjacent tile', 'spiritLeft'],
+    ['see-no-evil', 'See no evil', 'Escape without ever shining your light on a spirit', 'shadow'],
+    ['wall-whisperer', 'Wall whisperer', 'Bump into walls 25 times', 'rock'],
+    ['relive-it', 'Relive it', 'Watch a full View escape replay', 'playerUp'],
   ];
   let earned = {};
   let stats = { bumps: 0, dailyDays: [], attempts: {} };
@@ -170,7 +170,7 @@ if (typeof document !== 'undefined') {
     const next = toastQueue.shift();
     if (!next) { toastShowing = false; el.hidden = true; return; }
     toastShowing = true;
-    el.innerHTML = `<span class="toast-icon">${next[3]}</span>` +
+    el.innerHTML = `<img class="toast-icon" src="${pxSrc[next[3]][0]}" alt="">` +
       `<span><strong>Achievement</strong><br>${next[1]}</span>`;
     el.hidden = false;
     playSound('click', 0.3);
@@ -367,7 +367,7 @@ if (typeof document !== 'undefined') {
     for (const [id, name, desc, icon] of ACHIEVEMENTS) {
       const row = document.createElement('div');
       row.className = 'achievement' + (earned[id] ? ' earned' : ' locked');
-      row.innerHTML = `<span class="achievement-icon">${earned[id] ? icon : '?'}</span>` +
+      row.innerHTML = `<img class="achievement-icon" src="${pxSrc[icon][0]}" alt="">` +
         `<span class="achievement-text"><strong>${name}</strong><br>${desc}</span>`;
       list.appendChild(row);
     }

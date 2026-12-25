@@ -171,7 +171,7 @@ body { font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
   border-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqklEQVR4nGNkgAJhaen/DCSAt0+fMjIwMDAwwjS/mWRFin4GkbxjDG+fPmVkJEczsiEs6IIfd93Dq4nfTQmFz4KuKezmb7wGrGJAtQDFBatfcTIwMPxmiDVVwKp58ekHDKtfcTKEin3HbgAyCBD/h2kAFnVMeFxLFBgGBmANxMWnH2ANMJwGQKIPAkIF+QhqQlZPeRi8ffqUseLUfZI1Vpy6D8lMMAFyszMADPo3oPLfzoUAAAAASUVORK5CYII=") 6 fill / 24px / 0 stretch;
   image-rendering: pixelated;
 }
-.menu-btn, .level-btn, .hud-btn, .tool-btn {
+.menu-btn, .level-btn, .hud-btn, .tool-btn, .achievement, #achievement-toast {
   background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAa0lEQVR4nGNkgAJhaen/DCSAt0+fMjIwMDAwwjS/mWRFin4GkbxjDG+fPmVkhGn+uOseSQbwuykxiOQdY2AiSRcWMPAGsLx9+pRxzpLn/1NilEjSOGfJc0ggwgRmB9qQFI2p648wMjAwMAAAjMAh9uIUm0EAAAAASUVORK5CYII=") center / 100% 100% no-repeat;
   border: none; border-radius: 0; color: #3a2410; font-weight: 700;
   image-rendering: pixelated; text-shadow: 0 1px 0 rgba(255,240,200,0.6);
@@ -232,7 +232,7 @@ body { font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
 #look-needle { background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAl0lEQVR4nGNgoAVwc9D77+ag9793ev1/QmoZsWl2Dw9kYGBgYEi0kGGYf+IJQ3FmI4Y6GGAiZEOihQwDPpcQNICQIRgG7DpwiXHnyvUMDAwMDPNPPCFoCFYXkGIITi8QawhRYYAP4DQAPTphAD1asRpArGasBpCiGa8XkAG+1EjQAEJJmQVdYNeBS4wMDAzQaArEq5kqAABS1FMftFe1NwAAAABJRU5ErkJggg=="); }
 
 /* v42: nine-slice buttons, sprite aspect preserved. */
-.menu-btn, .level-btn, .hud-btn, .tool-btn {
+.menu-btn, .level-btn, .hud-btn, .tool-btn, .achievement, #achievement-toast {
   background: none;
   border: 6px solid transparent;
   border-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAa0lEQVR4nGNkgAJhaen/DCSAt0+fMjIwMDAwwjS/mWRFin4GkbxjDG+fPmVkhGn+uOseSQbwuykxiOQdY2AiSRcWMPAGsLx9+pRxzpLn/1NilEjSOGfJc0ggwgRmB9qQFI2p648wMjAwMAAAjMAh9uIUm0EAAAAASUVORK5CYII=") 3 fill / 6px / 0 stretch;
@@ -274,21 +274,22 @@ button:focus-visible, #look-pad:focus-visible, #game:focus-visible {
 }
 .achievement {
   display: flex; align-items: center; gap: 12px;
-  padding: 7px 12px; border-radius: 8px;
-  background: rgba(22, 40, 12, 0.75); color: #d3f9bc;
+  padding: 7px 12px; color: #3a2410; font-weight: 700;
   font-size: 13px; line-height: 1.35;
 }
-.achievement.locked { opacity: 0.45; filter: grayscale(1); }
+.achievement.locked { opacity: 0.55; }
+.achievement.locked .achievement-icon {
+  filter: grayscale(1) brightness(0.55); opacity: 0.7;
+}
 .achievement-icon {
-  font-size: 22px; min-width: 34px; text-align: center;
+  width: 34px; height: 34px; image-rendering: pixelated;
 }
 #achievement-toast {
   position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
   display: flex; align-items: center; gap: 12px;
   padding: 10px 18px; z-index: 20; pointer-events: none;
-  background: rgba(5, 14, 4, 0.92); color: #ffe9a8;
-  border: 2px solid #d9b526; border-radius: 10px;
+  color: #3a2410; font-weight: 700;
   font-family: monospace; font-size: 15px; line-height: 1.3;
 }
 #achievement-toast[hidden] { display: none; }
-.toast-icon { font-size: 26px; }
+.toast-icon { width: 36px; height: 36px; image-rendering: pixelated; }
