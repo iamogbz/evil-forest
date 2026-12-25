@@ -123,6 +123,38 @@ if (typeof document !== 'undefined') {
   let busyUntil = 0;
   let transitionAt = 0;
   let outcome = null; // 'win' | 'lose' once revealed
+  // Replay recording: a snapshot at level start and after every
+  // move — player tile, look angle, spirit tiles and disguises.
+  // View level plays it back over the revealed forest.
+  let replay = [];
+  let replaying = false;
+  let replayStart = 0;
+  const snapshot = () => ({
+    x: player.x, y: player.y, look: lookAngle,
+    spirits: spirits.map(sp => ({ x: sp.x, y: sp.y, kind: sp.kind })),
+  });
+  function replayState(now) {
+    if (!replaying || !replay.length) return null;
+    if (replay.length === 1) return { ...replay[0], move: 0 };
+    const STEP = 650; // ms per recorded move
+    const cycle = replay.length - 1 + 2.5; // hold, then loop
+    let t = ((now - replayStart) / STEP) % cycle;
+    const idx = Math.min(replay.length - 2, Math.floor(t));
+    const frac = Math.min(1, (t - idx) / 0.6);
+    const ease = frac * frac * (3 - 2 * frac);
+    const a = replay[idx], b = replay[idx + 1];
+    let dLook = b.look - a.look;
+    while (dLook > Math.PI) dLook -= 2 * Math.PI;
+    while (dLook < -Math.PI) dLook += 2 * Math.PI;
+    lookAngle = a.look + dLook * ease;
+    return {
+      x: a.x + (b.x - a.x) * ease,
+      y: a.y + (b.y - a.y) * ease,
+      look: lookAngle,
+      spirits: (t - idx < 0.5 ? a : b).spirits,
+      move: Math.min(idx + 1, replay.length - 1),
+    };
+  }
   let customCodes = null; // tile codes when playing a shared/editor level
   // Highest level reached; beating a level unlocks the next for
   // the level selector, remembered between visits.
@@ -241,11 +273,14 @@ if (typeof document !== 'undefined') {
   const viewLevel = (from) => () => {
     viewReturn = from; screen = 'revealed'; showPanel(null);
     document.getElementById('btn-view-back').hidden = false;
+    replaying = replay.length > 1;
+    replayStart = performance.now();
   };
   on('btn-view-complete', viewLevel('complete'));
   on('btn-view-lose', viewLevel('lose'));
   on('btn-view-exit', viewLevel('exit'));
   on('btn-view-back', () => {
+    replaying = false;
     document.getElementById('btn-view-back').hidden = true;
     screen = viewReturn; showPanel(viewReturn);
   });
@@ -284,6 +319,8 @@ if (typeof document !== 'undefined') {
     }
     for (const s of spirits) chooseDisguise(s);
     screen = 'playing';
+    replaying = false;
+    replay = [snapshot()];
     busyUntil = 0;
     transitionAt = 0;
     showPanel(null);
@@ -368,6 +405,7 @@ if (typeof document !== 'undefined') {
       }
     }
 
+    replay.push(snapshot());
     if (moved && nx === exitTile.x && ny === exitTile.y) {
       outcome = 'win'; playSound('win', 0.6);
       screen = 'revealed'; // spirits show their true form, then next level
@@ -392,7 +430,7 @@ if (typeof document !== 'undefined') {
       e.ry = e.anim.fromY + (e.anim.toY - e.anim.fromY) * t;
       if (t >= 1) e.anim = null;
     }
-    if (lookPoint) {
+    if (lookPoint && !replaying) {
       lookAngle = Math.atan2(
         lookPoint.y - (player.ry + 0.5) * TILE,
         lookPoint.x - (player.rx + 0.5) * TILE);
@@ -860,6 +898,11 @@ if (typeof document !== 'undefined') {
   }
 
   function drawLevel() {
+    const rp = replayState(frameNow);
+    const px = rp ? rp.x : player.rx, py = rp ? rp.y : player.ry;
+    const pTileX = rp ? Math.round(rp.x) : player.x;
+    const pTileY = rp ? Math.round(rp.y) : player.y;
+    const spiritList = rp ? rp.spirits : spirits;
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, VIEW, VIEW);
     // Grass under real tiles; path replaces it; objects on top.
@@ -867,8 +910,8 @@ if (typeof document !== 'undefined') {
     const present = new Set();
     for (const t of ground) if (t.kind !== 'empty') present.add(t.y * GRID + t.x);
     for (const o of obstacles) present.add(o.y * GRID + o.x);
-    for (const sp of spirits) present.add(sp.y * GRID + sp.x);
-    present.add(player.y * GRID + player.x);
+    for (const sp of spiritList) present.add(sp.y * GRID + sp.x);
+    present.add(pTileY * GRID + pTileX);
     present.add(exitTile.y * GRID + exitTile.x);
     for (let gy = 0; gy < GRID; gy++)
       for (let gx = 0; gx < GRID; gx++)
@@ -884,27 +927,48 @@ if (typeof document !== 'undefined') {
       const op = screen === 'revealed' ? 1 : o.opacity;
       if (op > 0) drawSprite(o.kind, 0, o.x * TILE, o.y * TILE, TILE, op);
     }
-    for (const s of spirits) {
-      if (s.opacity <= 0 && screen !== 'revealed') continue;
+    for (const s of spiritList) {
+      if (!rp && s.opacity <= 0 && screen !== 'revealed') continue;
       // True form only once you reach the exit; disguised otherwise.
       const kind = screen === 'revealed' ? 'spirit' : s.kind;
-      drawSprite(kind, 0, s.rx * TILE, s.ry * TILE, TILE,
+      drawSprite(kind, 0, (s.rx ?? s.x) * TILE, (s.ry ?? s.y) * TILE, TILE,
         screen === 'revealed' ? 1 : s.opacity);
     }
     drawExitPortal(exitTile.x * TILE, exitTile.y * TILE, TILE);
     if (screen === 'revealed') {
-      // Level over: no cone or darkness, the whole forest shows.
+      // Level over: no darkness, the whole forest shows. During
+      // the replay the cone still shows where the player looked.
+      if (rp) {
+        const cx = (px + 0.5) * TILE, cy = (py + 0.5) * TILE;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, 3.5 * TILE,
+          rp.look - DRAWN_CONE_HALF_ANGLE, rp.look + DRAWN_CONE_HALF_ANGLE);
+        ctx.closePath();
+        const g = ctx.createRadialGradient(cx, cy, TILE * 0.4, cx, cy, 3.5 * TILE);
+        g.addColorStop(0, 'rgba(255, 240, 180, 0.42)');
+        g.addColorStop(1, 'rgba(255, 240, 180, 0.06)');
+        ctx.fillStyle = g;
+        ctx.fill();
+      }
       ctx.save();
-      ctx.translate((player.rx + 0.5) * TILE, (player.ry + 0.5) * TILE);
+      ctx.translate((px + 0.5) * TILE, (py + 0.5) * TILE);
       ctx.scale(1.18, 1.18);
       ctx.translate(-TILE / 2, -TILE / 2);
       drawShadow(0, 0, TILE, 0.72);
       drawPlayer(0, 0, TILE);
       ctx.restore();
+      if (rp) {
+        ctx.fillStyle = 'rgba(5, 14, 4, 0.72)';
+        ctx.fillRect(8, 8, 168, 30);
+        ctx.fillStyle = '#ffe9a8';
+        ctx.font = 'bold 17px monospace';
+        ctx.fillText(`Replay · move ${rp.move}/${replay.length - 1}`, 16, 29);
+      }
       return;
     }
     // Vision cone, faintly lit.
-    const cx = (player.rx + 0.5) * TILE, cy = (player.ry + 0.5) * TILE;
+    const cx = (px + 0.5) * TILE, cy = (py + 0.5) * TILE;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.arc(cx, cy, 3.5 * TILE,
@@ -932,7 +996,7 @@ if (typeof document !== 'undefined') {
     ctx.restore();
     // Player above the cone and darkness.
     ctx.save();
-    ctx.translate((player.rx + 0.5) * TILE, (player.ry + 0.5) * TILE);
+    ctx.translate((px + 0.5) * TILE, (py + 0.5) * TILE);
     ctx.scale(1.18, 1.18);
     ctx.translate(-TILE / 2, -TILE / 2);
     drawShadow(0, 0, TILE, 0.72);
