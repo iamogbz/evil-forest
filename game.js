@@ -261,7 +261,10 @@ if (typeof document !== 'undefined') {
   on('btn-howto', () => { howtoReturn = 'menu'; showPanel('howto'); });
   on('btn-pause-howto', () => { howtoReturn = 'pause'; showPanel('howto'); });
   on('btn-howto-back', () => showPanel(howtoReturn));
-  on('btn-pause', pauseGame);
+  on('btn-pause', () => {
+    if (viewing) exitView();
+    else pauseGame();
+  });
   on('btn-resume', resumeGame);
   on('btn-restart', () => customCodes ? loadCustom(customCodes) : loadLevel(levelIndex));
   on('btn-pause-restart', () => customCodes ? loadCustom(customCodes) : loadLevel(levelIndex));
@@ -270,20 +273,21 @@ if (typeof document !== 'undefined') {
   on('btn-replay', () => customCodes ? loadCustom(customCodes) : loadLevel(levelIndex));
   on('btn-complete-menu', toMenu);
   let viewReturn = 'complete';
+  let viewing = false; // in View level; pause button returns to its menu
   const viewLevel = (from) => () => {
-    viewReturn = from; screen = 'revealed'; showPanel(null);
-    document.getElementById('btn-view-back').hidden = false;
+    viewReturn = from; screen = 'revealed'; viewing = true; showPanel(null);
     replaying = replay.length > 1;
     replayStart = performance.now();
   };
   on('btn-view-complete', viewLevel('complete'));
   on('btn-view-lose', viewLevel('lose'));
   on('btn-view-exit', viewLevel('exit'));
-  on('btn-view-back', () => {
-    replaying = false;
-    document.getElementById('btn-view-back').hidden = true;
+  // No Back button in View level: the HUD pause button returns
+  // to the menu the view came from (complete / lose / exit).
+  function exitView() {
+    replaying = false; viewing = false;
     screen = viewReturn; showPanel(viewReturn);
-  });
+  }
   on('btn-retry', () => customCodes ? loadCustom(customCodes) : loadLevel(levelIndex));
   on('btn-lose-menu', toMenu);
   on('btn-again', () => { levelIndex = 0; loadLevel(0); });
@@ -319,7 +323,7 @@ if (typeof document !== 'undefined') {
     }
     for (const s of spirits) chooseDisguise(s);
     screen = 'playing';
-    replaying = false;
+    replaying = false; viewing = false;
     replay = [snapshot()];
     busyUntil = 0;
     transitionAt = 0;
@@ -1052,7 +1056,7 @@ if (typeof document !== 'undefined') {
     !el.hidden && !el.disabled && el.getClientRects().length > 0;
   function focusables() {
     const els = [...document.querySelectorAll(
-      '.panel button, #hud button, #editor-bar button, #btn-view-back')];
+      '.panel button, #hud button, #editor-bar button')];
     return els.filter(el => isVisible(el) &&
       !(screen === 'paused' && el.closest('#hud')));
   }
@@ -1070,7 +1074,7 @@ if (typeof document !== 'undefined') {
     if (screen === 'editor') { focusEl(canvas); return; }
     const pool = focusables();
     const primary = pool.find(el => el.classList.contains('primary')) ||
-      pool.find(el => el.id === 'btn-view-back') || pool[0];
+      pool.find(el => el.id === 'btn-pause') || pool[0];
     focusEl(primary);
   }
   function navigateFocus(dx, dy) {
@@ -1151,9 +1155,7 @@ if (typeof document !== 'undefined') {
     else if (screen === 'paused') resumeGame();
     else if (!panels.howto.hidden) { showPanel(howtoReturn); playSound('click', 0.15); }
     else if (screen === 'editor') { toMenu(); playSound('click', 0.15); }
-    else if (screen === 'revealed' &&
-             !document.getElementById('btn-view-back').hidden)
-      document.getElementById('btn-view-back').click();
+    else if (viewing) exitView();
     else playSound('blocked', 0.18);
   }
   window.addEventListener('keydown', (e) => {

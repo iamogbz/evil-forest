@@ -235,11 +235,6 @@ body { font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif; }
 .level-btn:disabled { border-image-source: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAaUlEQVR4nGNkgAI3B73/DCSAXQcuMTIwMDCwwDTHmiqQop+BgYHh/64DlxhZYJovPftAkm6ohf+ZSLUWHQy8ASy7Dlxi1JcW+K8nJUCSxkvPPjDsOnCJkREmUBptR1I0di89xMjAwMAAAGncHXc0MnddAAAAAElFTkSuQmCC"); filter: none; }
 .pad-btn { border: 6px solid transparent; border-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAAAa0lEQVR4nGNkgAJhaen/DCSAt0+fMjIwMDAwwjS/mWRFin4GkbxjDG+fPmVkhGn+uOseSQbwuykxiOQdY2AiSRcWMPAGsLx9+pRxzpLn/1NilEjSOGfJc0ggwgRmB9qQFI2p648wMjAwMAAAjMAh9uIUm0EAAAAASUVORK5CYII=") 3 fill / 6px / 0 stretch; }
 
-#btn-view-back {
-  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
-  min-width: 120px; z-index: 5;
-}
-#btn-view-back[hidden] { display: none; }
 
 .daily-btn {
   font-size: 3em;
