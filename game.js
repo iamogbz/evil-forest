@@ -367,6 +367,7 @@ if (typeof document !== 'undefined') {
     for (const [id, name, desc, icon] of ACHIEVEMENTS) {
       const row = document.createElement('div');
       row.className = 'achievement' + (earned[id] ? ' earned' : ' locked');
+      row.tabIndex = -1; // arrow/D-pad navigable like everything else
       row.innerHTML = `<img class="achievement-icon" src="${pxSrc[icon][0]}" alt="">` +
         `<span class="achievement-text"><strong>${name}</strong><br>${desc}</span>`;
       list.appendChild(row);
@@ -1249,7 +1250,9 @@ if (typeof document !== 'undefined') {
     if (needle) needle.style.transform = `rotate(${lookAngle}rad)`;
     requestAnimationFrame(frame);
   }
+  routing = true; // initial panel must not overwrite a deep link
   showPanel('menu');
+  routing = false;
   requestAnimationFrame(frame);
 
   // ---------- input ----------
@@ -1281,13 +1284,15 @@ if (typeof document !== 'undefined') {
     !el.hidden && !el.disabled && el.getClientRects().length > 0;
   function focusables() {
     const els = [...document.querySelectorAll(
-      '.panel button, #hud button, #editor-bar button')];
+      '.panel button, .panel .achievement, #hud button, #editor-bar button')];
     return els.filter(el => isVisible(el) &&
       !(screen === 'paused' && el.closest('#hud')));
   }
   function focusEl(el) {
     if (!el) return false;
     el.focus({ preventScroll: true });
+    if (el.classList.contains('achievement'))
+      el.scrollIntoView({ block: 'nearest' });
     return document.activeElement === el;
   }
   function focusPrimary(panelName) {

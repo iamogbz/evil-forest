@@ -293,3 +293,8 @@ button:focus-visible, #look-pad:focus-visible, #game:focus-visible {
 }
 #achievement-toast[hidden] { display: none; }
 .toast-icon { width: 36px; height: 36px; image-rendering: pixelated; }
+
+.achievement:focus {
+  outline: 3px solid #ffe9a8; outline-offset: 2px;
+  filter: brightness(1.12);
+}
