@@ -929,8 +929,12 @@ if (typeof document !== 'undefined') {
     }
     for (const s of spiritList) {
       if (!rp && s.opacity <= 0 && screen !== 'revealed') continue;
-      // True form only once you reach the exit; disguised otherwise.
-      const kind = screen === 'revealed' ? 'spirit' : s.kind;
+      // True form once revealed — but in the replay, a spirit
+      // inside the cone shows its disguise, as it did in play;
+      // only spirits outside the light show their real form.
+      const kind = screen === 'revealed' &&
+          !(rp && inCone(rp.x, rp.y, rp.look, s.x, s.y))
+        ? 'spirit' : s.kind;
       drawSprite(kind, 0, (s.rx ?? s.x) * TILE, (s.ry ?? s.y) * TILE, TILE,
         screen === 'revealed' ? 1 : s.opacity);
     }
@@ -959,11 +963,12 @@ if (typeof document !== 'undefined') {
       drawPlayer(0, 0, TILE);
       ctx.restore();
       if (rp) {
-        ctx.fillStyle = 'rgba(5, 14, 4, 0.72)';
-        ctx.fillRect(8, 8, 168, 30);
-        ctx.fillStyle = '#ffe9a8';
+        const label = `Replay · move ${rp.move}/${replay.length - 1}`;
         ctx.font = 'bold 17px monospace';
-        ctx.fillText(`Replay · move ${rp.move}/${replay.length - 1}`, 16, 29);
+        ctx.fillStyle = 'rgba(5, 14, 4, 0.72)';
+        ctx.fillRect(8, 8, ctx.measureText(label).width + 16, 30);
+        ctx.fillStyle = '#ffe9a8';
+        ctx.fillText(label, 16, 29);
       }
       return;
     }
